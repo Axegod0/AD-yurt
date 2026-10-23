@@ -42,26 +42,44 @@ const ForceChangePassword = () => {
     setLoading(true);
 
     try {
-      // 1. Update the password in Auth
+      // 1. Get current logged-in user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Oturum bilgisi bulunamadı. Lütfen tekrar giriş yapın.');
+
+      // 2. Update the password in Auth
       const { error: authError } = await supabase.auth.updateUser({
         password: password
       });
 
       if (authError) throw authError;
 
-      // 2. Clear the must_change_password flag
-      const { error: rpcError } = await supabase.rpc('clear_must_change_password');
-      if (rpcError) throw rpcError;
+      // 3. Clear the must_change_password flag via RPC
+      try {
+        await supabase.rpc('clear_must_change_password', { target_user_id: user.id });
+      } catch (e) {
+        console.warn('RPC clear_must_change_password uyarısı:', e);
+      }
 
-      // 3. Log the transaction
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
+      // 4. Guarantee clearance with direct update as well
+      try {
+        await supabase
+          .from('users')
+          .update({ must_change_password: false })
+          .eq('id', user.id);
+      } catch (e) {
+        console.warn('Direct users update uyarısı:', e);
+      }
+
+      // 5. Log the transaction (non-blocking)
+      try {
         await supabase.from('transactions').insert([{
           user_id: user.id,
           amount: 0,
           type: 'password_changed',
           description: 'Zorunlu ilk şifre yenileme işlemi.'
         }]);
+      } catch (e) {
+        console.warn('Transaction log uyarısı:', e);
       }
       
       // Force refresh data in dashboard

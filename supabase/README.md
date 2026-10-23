@@ -21,3 +21,5 @@ Bu dizin, AD Yurdu projesinin Supabase PostgreSQL veritabanı şemasını, Row L
 
 ## Uygulama Talimatı
 Supabase Dashboard'a gidin: **SQL Editor** -> **New query** açın ve `schema.sql` içeriğini yapıştırıp **Run** butonuna basın.
+
+Admin panelinde talebeler görünmüyor veya sipariş isimleri boşsa `fix_rls_recursion.sql` dosyasını SQL Editor'da çalıştırın. Bu, `users` RLS politikasındaki sonsuz döngüyü giderir.

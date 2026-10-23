@@ -99,27 +99,46 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 -- 3. ROW LEVEL SECURITY (RLS) POLİTİKALARI
 -- ==============================================================================
 
+-- Admin kontrolü users tablosunu RLS dışında okur.
+-- Aksi halde "SELECT FROM users" politikası yine users'a bakınca sonsuz döngü oluşur
+-- ve admin talebe listesi / sipariş isimleri boş gelir.
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
+
 -- Users RLS
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Kullanıcılar profillerini görebilir" ON users;
 CREATE POLICY "Kullanıcılar profillerini görebilir" ON users
-    FOR SELECT USING (auth.uid() = id OR EXISTS (SELECT 1 FROM users u WHERE u.id = auth.uid() AND u.role = 'admin'));
+    FOR SELECT USING (auth.uid() = id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Kullanıcılar profillerini güncelleyebilir" ON users;
 CREATE POLICY "Kullanıcılar profillerini güncelleyebilir" ON users
-    FOR UPDATE USING (auth.uid() = id OR EXISTS (SELECT 1 FROM users u WHERE u.id = auth.uid() AND u.role = 'admin'));
+    FOR UPDATE USING (auth.uid() = id OR public.is_admin());
 
 -- Transactions RLS
 ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Kullanıcılar kendi işlemlerini görebilir" ON transactions;
 CREATE POLICY "Kullanıcılar kendi işlemlerini görebilir" ON transactions
-    FOR SELECT USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "İşlem ekleme izni" ON transactions;
 CREATE POLICY "İşlem ekleme izni" ON transactions
-    FOR INSERT WITH CHECK (auth.uid() = user_id OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR INSERT WITH CHECK (auth.uid() = user_id OR public.is_admin());
 
 -- Announcements RLS
 ALTER TABLE announcements ENABLE ROW LEVEL SECURITY;
@@ -133,7 +152,7 @@ ALTER TABLE laundry_orders ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Kullanıcılar kendi siparişlerini görebilir" ON laundry_orders;
 CREATE POLICY "Kullanıcılar kendi siparişlerini görebilir" ON laundry_orders
-    FOR SELECT USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Kullanıcılar kendi siparişlerini oluşturabilir" ON laundry_orders;
 CREATE POLICY "Kullanıcılar kendi siparişlerini oluşturabilir" ON laundry_orders
@@ -141,11 +160,11 @@ CREATE POLICY "Kullanıcılar kendi siparişlerini oluşturabilir" ON laundry_or
 
 DROP POLICY IF EXISTS "Yöneticiler siparişleri güncelleyebilir" ON laundry_orders;
 CREATE POLICY "Yöneticiler siparişleri güncelleyebilir" ON laundry_orders
-    FOR UPDATE USING (EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR UPDATE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Yöneticiler siparişleri silebilir" ON laundry_orders;
 CREATE POLICY "Yöneticiler siparişleri silebilir" ON laundry_orders
-    FOR DELETE USING (EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR DELETE USING (public.is_admin());
 
 DROP POLICY IF EXISTS "Kullanıcılar kendi bekleyen siparişlerini silebilir" ON laundry_orders;
 CREATE POLICY "Kullanıcılar kendi bekleyen siparişlerini silebilir" ON laundry_orders
@@ -175,7 +194,7 @@ ALTER TABLE support_tickets ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Kullanıcılar kendi taleplerini görebilir" ON support_tickets;
 CREATE POLICY "Kullanıcılar kendi taleplerini görebilir" ON support_tickets
-    FOR SELECT USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Kullanıcılar talep oluşturabilir" ON support_tickets;
 CREATE POLICY "Kullanıcılar talep oluşturabilir" ON support_tickets
@@ -183,7 +202,7 @@ CREATE POLICY "Kullanıcılar talep oluşturabilir" ON support_tickets
 
 DROP POLICY IF EXISTS "Yöneticiler talepleri güncelleyebilir" ON support_tickets;
 CREATE POLICY "Yöneticiler talepleri güncelleyebilir" ON support_tickets
-    FOR UPDATE USING (EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin'));
+    FOR UPDATE USING (public.is_admin());
 
 -- ==============================================================================
 -- 4. GÜVENLİ RPC (REMOTE PROCEDURE CALL) FONKSİYONLARI
@@ -244,13 +263,182 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- D) Kullanıcı Şifre Değiştirme Bayrağını Kaldırma
-CREATE OR REPLACE FUNCTION clear_must_change_password()
-RETURNS BOOLEAN AS $$
+CREATE OR REPLACE FUNCTION clear_must_change_password(target_user_id uuid DEFAULT NULL)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_uid uuid;
 BEGIN
-    UPDATE public.users 
-    SET must_change_password = false 
-    WHERE id = auth.uid();
+  v_uid := COALESCE(target_user_id, auth.uid());
+  IF v_uid IS NULL THEN
+    RETURN FALSE;
+  END IF;
 
-    RETURN TRUE;
+  IF auth.uid() IS NOT NULL AND auth.uid() != v_uid THEN
+    IF NOT EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin') THEN
+      RAISE EXCEPTION 'Yetkisiz işlem';
+    END IF;
+  END IF;
+
+  UPDATE public.users 
+  SET must_change_password = false 
+  WHERE id = v_uid;
+
+  RETURN TRUE;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- E) Yönetici Yeni Talebe Kaydı Açma (Auth + Profil + Başlangıç Bakiyesi)
+CREATE OR REPLACE FUNCTION public.admin_create_student(
+  email_param text,
+  full_name_param text,
+  room_number_param text,
+  initial_balance_param numeric DEFAULT 0
+)
+RETURNS json
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_user_id uuid;
+  v_encrypted_pw text;
+  v_clean_email text;
+BEGIN
+  v_clean_email := lower(trim(email_param));
+
+  IF EXISTS (SELECT 1 FROM auth.users WHERE lower(email) = v_clean_email) OR
+     EXISTS (SELECT 1 FROM public.users WHERE lower(email) = v_clean_email) THEN
+    RETURN json_build_object('success', false, 'error', 'Bu e-posta adresiyle kayıtlı bir talebe zaten mevcut.');
+  END IF;
+
+  v_user_id := gen_random_uuid();
+  v_encrypted_pw := crypt('alidayi', gen_salt('bf'));
+
+  -- 1. auth.users kaydı (GoTrue uyumlu)
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_app_meta_data, raw_user_meta_data, is_super_admin,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000000',
+    v_user_id,
+    'authenticated',
+    'authenticated',
+    v_clean_email,
+    v_encrypted_pw,
+    now(), now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    jsonb_build_object('full_name', full_name_param, 'room_number', room_number_param),
+    NULL,
+    '', '', '', ''
+  );
+
+  -- 2. auth.identities kaydı (Email login için zorunlu)
+  INSERT INTO auth.identities (
+    id,
+    user_id,
+    identity_data,
+    provider,
+    provider_id,
+    created_at,
+    updated_at,
+    last_sign_in_at
+  ) VALUES (
+    gen_random_uuid(),
+    v_user_id,
+    jsonb_build_object(
+      'sub', v_user_id::text,
+      'email', v_clean_email,
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    'email',
+    v_clean_email,
+    now(), now(), now()
+  );
+
+  -- 3. public.users profili
+  INSERT INTO public.users (
+    id,
+    email,
+    full_name,
+    room_number,
+    role,
+    balance,
+    free_wash_count,
+    must_change_password,
+    created_at
+  ) VALUES (
+    v_user_id,
+    v_clean_email,
+    full_name_param,
+    room_number_param,
+    'student',
+    COALESCE(initial_balance_param, 0),
+    0,
+    true,
+    now()
+  );
+
+  -- 4. Başlangıç bakiyesi logu
+  IF COALESCE(initial_balance_param, 0) > 0 THEN
+    INSERT INTO public.transactions (
+      user_id,
+      admin_id,
+      amount,
+      type,
+      description,
+      created_at
+    ) VALUES (
+      v_user_id,
+      auth.uid(),
+      initial_balance_param,
+      'topup_cash',
+      'Başlangıç Bakiyesi (Yönetici tarafından)',
+      now()
+    );
+  END IF;
+
+  RETURN json_build_object('success', true, 'user_id', v_user_id);
+EXCEPTION WHEN OTHERS THEN
+  RETURN json_build_object('success', false, 'error', SQLERRM);
+END;
+$$;
+
+-- F) Yönetici Talebe Kalıcı Silme Fonksiyonu
+CREATE OR REPLACE FUNCTION public.admin_delete_student(p_user_id uuid)
+RETURNS json
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_email text;
+BEGIN
+  SELECT email INTO v_email FROM public.users WHERE id = p_user_id;
+
+  IF v_email IS NULL THEN
+    SELECT email INTO v_email FROM auth.users WHERE id = p_user_id;
+  END IF;
+
+  -- 1. public tablolarını temizle
+  DELETE FROM public.transactions WHERE user_id::text = p_user_id::text;
+  DELETE FROM public.laundry_orders WHERE user_id::text = p_user_id::text;
+  DELETE FROM public.support_tickets WHERE user_id::text = p_user_id::text;
+  DELETE FROM public.notifications WHERE user_id::text = p_user_id::text;
+
+  -- 2. public.users
+  DELETE FROM public.users WHERE id::text = p_user_id::text;
+
+  -- 3. auth
+  DELETE FROM auth.identities WHERE user_id::text = p_user_id::text;
+  DELETE FROM auth.users WHERE id::text = p_user_id::text;
+
+  RETURN json_build_object('success', true, 'deleted_email', v_email);
+EXCEPTION WHEN OTHERS THEN
+  RETURN json_build_object('success', false, 'error', SQLERRM);
+END;
+$$;
