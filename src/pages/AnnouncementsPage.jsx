@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../components/BottomNav';
 import Header from '../components/Header';
 import { supabase } from '../supabase';
+import { parseAnnouncement } from '../utils/announcementUtils';
 
 const AnnouncementsPage = () => {
   const navigate = useNavigate();
@@ -151,11 +152,22 @@ const AnnouncementsPage = () => {
                 ))}
               </div>
             ) : filteredAnnouncements.length > 0 ? (
-              filteredAnnouncements.map(ann => {
+              filteredAnnouncements.map(rawAnn => {
+                const ann = parseAnnouncement(rawAnn);
                 const styles = getCategoryStyles(ann.category, ann.icon);
                 const date = new Date(ann.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
                 return (
                 <article key={ann.id} className="rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 p-4 shadow-sm flex flex-col gap-2.5 active:bg-slate-50 dark:active:bg-[#151b2b] transition-colors cursor-pointer hover:shadow-md">
+                  {ann.imageUrl && (
+                    <div className="w-full rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/10 max-h-60 bg-slate-100 dark:bg-black/20">
+                      <img 
+                        src={ann.imageUrl} 
+                        alt={ann.title} 
+                        className="w-full h-full object-cover" 
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
                   <div className="flex items-start gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${styles.bgIcon} dark:bg-white/5 ${styles.borderIcon} dark:border-white/10 border`}>
                       <span className={`material-symbols-outlined ${styles.iconColor} dark:text-brand-gold text-[22px]`}>{styles.defaultIcon}</span>

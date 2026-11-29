@@ -282,6 +282,20 @@ const AdminDashboard = () => {
               </div>
               <span className="material-symbols-outlined text-slate-400">arrow_forward</span>
             </button>
+
+            <button
+              onClick={() => navigate('/admin/announcements')}
+              className="flex items-center gap-3.5 p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-[#C5A059]/50 shadow-sm text-left transition-all active:scale-[0.98]"
+            >
+              <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[24px]">campaign</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Duyuru Yayınla & Yönet</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Banner afiş yükle (1200x675 px) ve duyuru paylaş</p>
+              </div>
+              <span className="material-symbols-outlined text-slate-400">arrow_forward</span>
+            </button>
           </div>
         </div>
 

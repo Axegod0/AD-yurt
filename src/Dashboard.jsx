@@ -121,10 +121,17 @@ const Dashboard = () => {
               </button>
               <button 
                 onClick={() => navigate('/admin/support')} 
-                className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left col-span-2 sm:col-span-1"
+                className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-purple-500 text-[18px]">confirmation_number</span>
                 <span className="truncate">{t('supportTickets')}</span>
+              </button>
+              <button 
+                onClick={() => navigate('/admin/announcements')} 
+                className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
+              >
+                <span className="material-symbols-outlined text-rose-500 text-[18px]">campaign</span>
+                <span className="truncate">Duyurular</span>
               </button>
             </div>
           </div>

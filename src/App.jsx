@@ -17,6 +17,7 @@ import AdminBalanceManagement from './pages/AdminBalanceManagement'
 import AdminSupportTickets from './pages/AdminSupportTickets'
 import AdminStudents from './pages/AdminStudents'
 import AdminLostLaundry from './pages/AdminLostLaundry'
+import AdminAnnouncements from './pages/AdminAnnouncements'
 import LostLaundry from './pages/LostLaundry'
 import UserGuide from './pages/UserGuide'
 import Login from './pages/Login'
@@ -54,6 +55,7 @@ function AnimatedRoutes() {
         <Route path="/admin/support" element={<AdminSupportTickets />} />
         <Route path="/admin/students" element={<AdminStudents />} />
         <Route path="/admin/lost-laundry" element={<AdminLostLaundry />} />
+        <Route path="/admin/announcements" element={<AdminAnnouncements />} />
         <Route path="/coming-soon" element={<ComingSoon />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/force-password" element={<ForceChangePassword />} />

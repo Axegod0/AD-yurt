@@ -7,6 +7,7 @@ const AdminHeader = ({ title = 'YÖNETİCİ PANELİ', subtitle = 'Yurt Yönetim 
 
   const navItems = [
     { path: '/admin', label: 'Özet', icon: 'dashboard' },
+    { path: '/admin/announcements', label: 'Duyurular', icon: 'campaign' },
     { path: '/admin/laundry', label: 'Çamaşırhane', icon: 'local_laundry_service' },
     { path: '/admin/balance', label: 'Kasa & Finans', icon: 'account_balance_wallet' },
     { path: '/admin/students', label: 'Talebeler', icon: 'group' },
