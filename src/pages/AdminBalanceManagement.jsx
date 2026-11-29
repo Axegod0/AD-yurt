@@ -337,7 +337,7 @@ const AdminBalanceManagement = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6 pb-safe pb-10">
         {/* Kasa Finansal Özet Kartları: Güncel Kasa, Toplam Gelir, Toplam Gider, Kayıp Eşya */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* 1. GÜNCEL KASA (Net Nakit) */}

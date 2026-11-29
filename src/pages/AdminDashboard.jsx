@@ -81,7 +81,7 @@ const AdminDashboard = () => {
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
       <AdminHeader title="YÖNETİCİ MERKEZİ" subtitle="Yurt & Çamaşırhane Yönetimi" />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6 pb-safe pb-10">
         {/* Welcome Banner */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#121929] via-[#0d121d] to-[#080b12] border border-[#C5A059]/30 p-5 sm:p-6 shadow-xl shadow-black/30">
           <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#C5A059]/10 rounded-full blur-3xl pointer-events-none" />

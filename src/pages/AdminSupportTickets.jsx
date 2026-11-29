@@ -128,7 +128,7 @@ const AdminSupportTickets = () => {
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
       <AdminHeader title="DESTEK TALEPLERİ" subtitle="Talebe Bildirimleri, Arıza & Öneri Yönetimi" />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4">
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4 pb-safe pb-10">
         {/* İstatistik Metrikleri */}
         <div className="grid grid-cols-3 gap-3">
           <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">

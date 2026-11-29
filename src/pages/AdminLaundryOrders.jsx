@@ -250,7 +250,7 @@ const AdminLaundryOrders = () => {
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
       <AdminHeader title="ÇAMAŞIRHANE YÖNETİMİ" subtitle="Canlı Sıra & Sepet Takip Sistemi" />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4">
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4 pb-safe pb-10">
         {/* Kontrol & Arama Çubuğu */}
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           {/* Sekmeler */}

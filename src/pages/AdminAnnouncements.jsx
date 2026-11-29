@@ -221,7 +221,7 @@ const AdminAnnouncements = () => {
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
       <AdminHeader title="DUYURU YÖNETİMİ" subtitle="Afiş & Haber Yayınlama Paneli" />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6 pb-safe pb-10">
         
         {/* DUYURU OLUŞTURMA KARTI */}
         <div className="bg-white dark:bg-[#0e1422] rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm space-y-5">
