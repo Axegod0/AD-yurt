@@ -17,7 +17,7 @@ const LaundryStep2 = () => {
     { name: '30° Pamuklu', price: 15, desc: 'Standart Pamuklu', icon: 'local_laundry_service' },
     { name: '40° Pamuklu', price: 15, desc: 'Standart Pamuklu', icon: 'local_laundry_service' },
     { name: '60° Pamuklu', price: 15, desc: 'Yoğun & Hijyen', icon: 'local_laundry_service' },
-    { name: '15 DK KISA', price: 10, desc: 'Hızlı Program', icon: 'timer' },
+    { name: '15 DK KISA', price: 7, desc: 'Hızlı Program', icon: 'timer' },
   ];
 
   const handleSelect = (prog) => {
@@ -37,8 +37,8 @@ const LaundryStep2 = () => {
 
   return (
     <div className={`bg-[#F8FAFC] dark:bg-[#07090e] text-[#0F172A] dark:text-white font-body-md text-body-md flex flex-col min-h-screen selection:bg-brand-gold/30 transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
-      <header className="fixed top-0 w-full z-50 pt-safe bg-white/95 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-100 dark:border-[#C5A059]/15 shadow-sm transition-colors duration-300">
-        <div className="h-16 px-4 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 w-full z-50 pt-safe bg-white/95 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-100 dark:border-[#C5A059]/15 shadow-sm transition-colors duration-300">
+        <div className="h-16 px-4 max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:text-[#C5A059] dark:hover:text-[#C5A059] transition-colors active:scale-95">
               <span className="material-symbols-outlined text-[22px]">arrow_back</span>
@@ -51,9 +51,9 @@ const LaundryStep2 = () => {
         </div>
       </header>
 
-      <main className="flex flex-col relative w-full pt-16 pb-safe bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
-        <div className="flex flex-col w-full pb-28">
-          <div className="px-4 pt-4 flex flex-col gap-4">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
+        <div className="flex flex-col w-full pb-20">
+          <div className="pt-1 flex flex-col gap-4">
             {/* Stepper Panel */}
             <div className="bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex flex-col gap-3 shadow-sm transition-colors">
               <div className="flex items-center justify-between">

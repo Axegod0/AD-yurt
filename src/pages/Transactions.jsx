@@ -33,8 +33,8 @@ const Transactions = () => {
     <div className="bg-[#f8fafc] dark:bg-[#07090e] text-slate-800 dark:text-white font-body-md flex flex-col min-h-screen selection:bg-brand-gold selection:text-white transition-colors duration-300">
       <Header title="Hesap Hareketleri" showUserName={false} />
 
-      <main className="flex flex-col relative w-full pt-20 pb-safe min-h-screen">
-        <div className="flex items-center gap-3 px-margin pb-4">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto min-h-screen">
+        <div className="flex items-center gap-3 pb-4 pt-3">
           <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-brand-gold transition-colors shadow-sm">
             <span className="material-symbols-outlined text-[20px]">arrow_back</span>
           </button>

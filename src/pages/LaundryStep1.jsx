@@ -66,12 +66,12 @@ const LaundryStep1 = () => {
   return (
     <div className={`bg-[#F8FAFC] dark:bg-[#07090e] text-[#0F172A] dark:text-white font-sans flex flex-col min-h-screen selection:bg-[#C5A059]/30 transition-all duration-500 ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
       {/* Header Section */}
-      <header className="fixed top-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-[#C5A059]/15 shadow-sm transition-colors duration-300">
-        <div className="h-16 px-5 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-[#C5A059]/15 shadow-sm transition-colors duration-300">
+        <div className="h-16 px-4 max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button 
               onClick={() => navigate(-1)} 
-              className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:text-[#C5A059] dark:hover:text-[#C5A059] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors active:scale-95" 
+              className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:text-[#C5A059] dark:hover:text-[#C5A059] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors active:scale-95" 
               type="button"
             >
               <span className="material-symbols-outlined text-[24px]">arrow_back</span>
@@ -87,8 +87,8 @@ const LaundryStep1 = () => {
         </div>
       </header>
 
-      <main className="flex flex-col relative w-full pt-20 pb-safe bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
-        <div className="flex flex-col w-full px-5 pb-32 space-y-4">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
+        <div className="flex flex-col w-full pb-20 space-y-4">
           
           {/* Stepper Header */}
           <div className="flex flex-col bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 rounded-2xl p-4 shadow-sm mb-1 transition-colors">

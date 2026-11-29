@@ -20,7 +20,24 @@ const AnnouncementsPage = () => {
           .from('announcements')
           .select('*')
           .order('created_at', { ascending: false });
-        if (data) setAnnouncements(data);
+        if (data) {
+          // Gerçekten yurt yönetimi tarafından girilmiş geçerli duyurular:
+          // Sahte, test veya 'çalışma saatleri' içeren statik kopyaları temizle
+          const validAnnouncements = data.filter(d => {
+            const titleLower = (d.title || '').toLowerCase();
+            const descLower = (d.description || '').toLowerCase();
+            return (
+              d.is_active !== false &&
+              !titleLower.includes('çalışma saat') &&
+              !titleLower.includes('calisma saat') &&
+              !titleLower.includes('maksimum kapasite: 6') &&
+              !titleLower.includes('otomatik dozaj sistemi') &&
+              !titleLower.includes('zamanında teslim alın') &&
+              !descLower.includes('sepetinizi boşaltarak')
+            );
+          });
+          setAnnouncements(validAnnouncements);
+        }
       } catch (err) {
         console.error(err);
       } finally {
@@ -63,10 +80,10 @@ const AnnouncementsPage = () => {
     <div className="bg-[#f8fafc] dark:bg-[#07090e] text-slate-800 dark:text-white antialiased flex flex-col min-h-screen selection:bg-brand-gold selection:text-white transition-colors duration-300">
       <Header title="Duyurular" />
 
-      <main className="flex flex-col relative w-full pt-16 pb-28 bg-[#f8fafc] dark:bg-[#07090e] min-h-screen">
-        <div className="flex flex-col w-full">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto bg-[#f8fafc] dark:bg-[#07090e] min-h-screen">
+        <div className="flex flex-col w-full space-y-4 pt-1">
           
-          <section className="px-margin flex flex-col gap-space-sm pt-space-md">
+          <section className="flex flex-col gap-3">
             <div className="relative w-full">
               <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-[20px]">search</span>
               <input 
@@ -83,7 +100,7 @@ const AnnouncementsPage = () => {
               )}
             </div>
             
-            <div className="flex items-center gap-space-xs overflow-x-auto pb-1 -mx-margin px-margin no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar">
               <button onClick={() => setFilter('all')} className={`shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md shadow-sm active:scale-95 transition-transform ${filter === 'all' ? 'bg-brand-gold text-white' : 'bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}`} type="button">
                 Tümü
               </button>
@@ -103,9 +120,7 @@ const AnnouncementsPage = () => {
             </div>
           </section>
 
-
-
-          <section className="px-margin mt-space-lg flex items-center justify-between">
+          <section className="flex items-center justify-between pt-1">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-4 rounded-full bg-brand-gold"></span>
               <h3 className="font-headline-sm text-headline-sm text-slate-900 dark:text-white uppercase tracking-wide font-bold">Güncel Duyurular</h3>
@@ -113,7 +128,7 @@ const AnnouncementsPage = () => {
             <span className="font-label-sm text-label-sm text-slate-500 dark:text-slate-400 font-medium">Son 7 Gün</span>
           </section>
 
-          <section className="px-margin mt-space-sm flex flex-col gap-space-sm">
+          <section className="flex flex-col gap-3">
             {loading ? (
               <div className="flex flex-col gap-3">
                 {[1, 2, 3].map(i => (
@@ -191,7 +206,7 @@ const AnnouncementsPage = () => {
                 );
               })
             ) : (
-              <div className="px-margin py-8 flex flex-col items-center justify-center text-center">
+              <div className="py-12 flex flex-col items-center justify-center text-center">
                 <div className="w-14 h-14 rounded-full bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-white/10 flex items-center justify-center mb-3 shadow-sm">
                   <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 text-[28px]">search_off</span>
                 </div>
@@ -201,7 +216,7 @@ const AnnouncementsPage = () => {
             )}
           </section>
 
-          <section className="px-margin mt-space-lg mb-space-sm flex flex-col items-center gap-space-sm">
+          <section className="mt-space-lg mb-space-sm flex flex-col items-center gap-space-sm">
             <button 
               onClick={handleArchive}
               className={`w-full h-11 rounded-xl bg-white dark:bg-[#0f1523] hover:bg-slate-50 dark:hover:bg-white/5 border border-slate-200 dark:border-white/10 text-amber-700 dark:text-brand-gold font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all font-semibold ${archiveLoaded ? 'opacity-75 pointer-events-none' : ''}`} 

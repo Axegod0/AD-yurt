@@ -16,7 +16,20 @@ const Announcements = ({ isCompact }) => {
           .limit(isCompact ? 1 : 2);
         
         if (!error && data) {
-          setAnnouncements(data);
+          const validAnnouncements = data.filter(d => {
+            const titleLower = (d.title || '').toLowerCase();
+            const descLower = (d.description || '').toLowerCase();
+            return (
+              d.is_active !== false &&
+              !titleLower.includes('çalışma saat') &&
+              !titleLower.includes('calisma saat') &&
+              !titleLower.includes('maksimum kapasite: 6') &&
+              !titleLower.includes('otomatik dozaj sistemi') &&
+              !titleLower.includes('zamanında teslim alın') &&
+              !descLower.includes('sepetinizi boşaltarak')
+            );
+          });
+          setAnnouncements(validAnnouncements);
         }
       } catch (err) {
         console.error("Error fetching announcements:", err);

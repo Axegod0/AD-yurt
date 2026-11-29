@@ -11,7 +11,7 @@ const LaundryStep4 = () => {
 
   const selectedStation = localStorage.getItem('laundry_selected_station') || 'İstasyon 04';
   const selectedProgram = JSON.parse(localStorage.getItem('laundry_selected_program') || '{"name":"Günlük Pamuklu","temp":"40°C","time":"45 Dk","price":18}');
-  const selectedSoftener = JSON.parse(localStorage.getItem('laundry_softener') || '{"type":"dorm","cost":5}');
+  const selectedSoftener = JSON.parse(localStorage.getItem('laundry_softener') || '{"type":"yumos","name":"Yumoş Yumuşatıcı","cost":5}');
   
   const currentBasketCost = selectedProgram.price + selectedSoftener.cost;
   const currentBasket = { station: selectedStation, program: selectedProgram, softener: selectedSoftener, cost: currentBasketCost };
@@ -77,7 +77,7 @@ const LaundryStep4 = () => {
         status: 'pending',
         station: basket.station,
         mode: basket.program.name,
-        softener: basket.softener.type === 'dorm' ? 'Yurt Yumuşatıcısı' : (basket.softener.type === 'self' ? 'Kişisel' : 'Yok'),
+        softener: basket.softener.name || (basket.softener.type === 'yumos' ? 'Yumoş Yumuşatıcı' : basket.softener.type === 'detax' ? 'Detax Yumuşatıcı' : basket.softener.type === 'self' ? 'Kendi Ürünüm' : 'Yok'),
         cost: basket.cost,
         progress_label: 'Sıra Bekliyor',
         time_left: `Sırada`
@@ -129,8 +129,8 @@ const LaundryStep4 = () => {
 
   return (
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] text-[#0F172A] dark:text-white font-body-md text-body-md flex flex-col min-h-screen selection:bg-brand-gold/30 antialiased transition-colors duration-300">
-      <header className="fixed top-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-[#C5A059]/15 shadow-sm transition-colors">
-        <div className="h-16 px-4 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-[#C5A059]/15 shadow-sm transition-colors">
+        <div className="h-16 px-4 max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button onClick={() => navigate(-1)} className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:text-brand-gold hover:bg-slate-100 dark:hover:bg-white/5 transition-colors active:scale-95">
               <span className="material-symbols-outlined text-[24px]">arrow_back</span>
@@ -143,8 +143,8 @@ const LaundryStep4 = () => {
         </div>
       </header>
 
-      <main className="flex flex-col relative w-full pt-20 pb-safe bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
-        <div className="flex flex-col w-full px-4 pb-10 space-y-4 text-[#0F172A] dark:text-white">
+      <main className="flex flex-col relative w-full page-container-no-nav px-4 max-w-lg mx-auto bg-[#F8FAFC] dark:bg-[#07090e] min-h-screen transition-colors duration-300">
+        <div className="flex flex-col w-full pb-10 space-y-4 text-[#0F172A] dark:text-white">
           
           {/* Stepper & Flow Indicator */}
           <div className="flex flex-col bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 rounded-2xl p-4 space-y-3 shadow-sm transition-colors">
@@ -243,7 +243,7 @@ const LaundryStep4 = () => {
                       <span className="material-symbols-outlined text-[16px] text-slate-400">sanitizer</span>
                       Yumuşatıcı
                     </span>
-                    <span className="text-[#0F172A] dark:text-white text-right font-medium">{basket.softener.type === 'dorm' ? 'Yurt Yumuşatıcısı' : (basket.softener.type === 'self' ? 'Kendi Ürünüm' : 'İstemiyorum')} <span className="text-amber-800 dark:text-[#C5A059] font-bold ml-1">{basket.softener.cost} AD</span></span>
+                    <span className="text-[#0F172A] dark:text-white text-right font-medium">{basket.softener.name || (basket.softener.type === 'yumos' ? 'Yumoş Yumuşatıcı' : basket.softener.type === 'detax' ? 'Detax Yumuşatıcı' : basket.softener.type === 'self' ? 'Kendi Ürünüm' : 'İstemiyorum')} <span className="text-amber-800 dark:text-[#C5A059] font-bold ml-1">{basket.softener.cost} AD</span></span>
                   </div>
                 </div>
 

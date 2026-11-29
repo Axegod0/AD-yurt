@@ -1,114 +1,233 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
 
 const ActiveOrders = () => {
+  const navigate = useNavigate();
   const [activeJobs, setActiveJobs] = useState([]);
+  const [completedJob, setCompletedJob] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchActiveJobs = async () => {
+    let subscription;
+
+    const fetchOrders = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user) {
+          setLoading(false);
+          return;
+        }
 
-        const { data, error } = await supabase
+        // 1. Aktif (Bekleyen veya Yıkanan) Siparişleri Çek
+        const { data: activeData } = await supabase
           .from('laundry_orders')
           .select('*')
           .eq('user_id', user.id)
           .in('status', ['pending', 'active', 'washing'])
-          .order('created_at', { ascending: true })
-          .limit(2);
-        
-        if (!error && data) {
-          setActiveJobs(data);
+          .order('created_at', { ascending: false });
+
+        if (activeData && activeData.length > 0) {
+          setActiveJobs(activeData);
+          setCompletedJob(null);
+        } else {
+          setActiveJobs([]);
+
+          // 2. Eğer aktif sipariş yoksa, son 24 saatte tamamlanmış çamaşır bildirimi var mı bak
+          // "Eğer yıkaması bittiyse sisteme gir çık yaptığı zaman kaybolsun (bir defa gördüyse yeterli)"
+          // sessionStorage tarayıcı/oturum kapanıp açıldığında sıfırlanır, gir-çık yapıldığında kontrol edilir
+          const { data: notifData } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('user_id', user.id)
+            .eq('type', 'laundry')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (notifData && notifData.length > 0) {
+            const latestNotif = notifData[0];
+            const isCompleted = latestNotif.title?.includes('Hazır') || latestNotif.title?.includes('Tamam') || latestNotif.content?.includes('yıkandı');
+            
+            // Kullanıcı bu oturumda gir-çık yaptıysa (sessionStorage kontrolü)
+            const sessionSeenKey = `ad_seen_completed_${latestNotif.id}`;
+            const dismissedKey = `ad_dismissed_completed_${latestNotif.id}`;
+
+            const isDismissed = localStorage.getItem(dismissedKey);
+            const hasSeenInSession = sessionStorage.getItem(sessionSeenKey);
+
+            // Eğer daha önce kalıcı olarak kapatılmadıysa ve bu oturumda ilk defa görüyorsa:
+            if (isCompleted && !isDismissed) {
+              if (!hasSeenInSession) {
+                // Bu oturumda göster ve oturum damgasını vur
+                sessionStorage.setItem(sessionSeenKey, 'true');
+                setCompletedJob(latestNotif);
+              } else {
+                // Kullanıcı gir-çık yaptıysa veya sayfayı bu oturumda gördükten sonra yenilediyse
+                // kullanıcı isteği: "sisteme gir çık yaptığı zaman kaybolsun yani bir defa gördüyse yeterli"
+                // Eğer gir-çık kontrolü için session'da daha önce görülmüşse göstermiyoruz!
+                setCompletedJob(null);
+              }
+            } else {
+              setCompletedJob(null);
+            }
+          } else {
+            setCompletedJob(null);
+          }
         }
       } catch (err) {
-        console.error("Error fetching active jobs:", err);
+        console.error("Error fetching order status:", err);
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchActiveJobs();
+
+    fetchOrders();
+
+    // Realtime abonelik: Admin siparişi başlattığında veya tamamladığında anında yansısın
+    const setupRealtime = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        subscription = supabase
+          .channel('active_orders_channel')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'laundry_orders', filter: `user_id=eq.${user.id}` }, () => {
+            fetchOrders();
+          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => {
+            fetchOrders();
+          })
+          .subscribe();
+      }
+    };
+
+    setupRealtime();
+
+    return () => {
+      if (subscription) supabase.removeChannel(subscription);
+    };
   }, []);
 
-  if (loading) {
+  const handleDismissCompleted = (notifId) => {
+    localStorage.setItem(`ad_dismissed_completed_${notifId}`, 'true');
+    setCompletedJob(null);
+  };
+
+  if (loading) return null;
+
+  // Eğer sipariş yoksa bu panel tamamen gizli kalsın
+  if (activeJobs.length === 0 && !completedJob) {
+    return null;
+  }
+
+  // 1. TAMAMLANMIŞ SİPARİŞ DURUMU
+  if (completedJob) {
     return (
-      <div className="flex flex-col space-y-2.5">
+      <div className="flex flex-col space-y-2 animate-fade-in">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-white tracking-tight">Aktif Sipariş & Durum</h2>
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-3.5 rounded-full bg-emerald-500"></span>
+            <h2 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              Sipariş Durumu
+            </h2>
+          </div>
+          <button
+            onClick={() => handleDismissCompleted(completedJob.id)}
+            className="text-[11px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-white flex items-center gap-0.5"
+          >
+            <span>Kapat</span>
+            <span className="material-symbols-outlined text-[14px]">close</span>
+          </button>
         </div>
-        <div className="bg-white dark:bg-surface-card rounded-2xl dark:rounded-[22px] p-4 border border-slate-200/80 dark:border-border-dark shadow-sm dark:shadow-none flex items-center justify-between gap-3 animate-pulse">
-          <div className="flex items-center gap-3.5 min-w-0 w-full">
-            <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700 flex-shrink-0"></div>
-            <div className="flex flex-col w-full gap-2">
-              <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/2"></div>
-              <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
+
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950/40 to-teal-950/30 border border-emerald-500/40 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[24px]">task_alt</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
+                  {completedJob.title || 'Çamaşırınız Hazır!'}
+                </h3>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+                  Tamamlandı
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 truncate mt-0.5">
+                {completedJob.content || 'Çamaşırlarınız yıkandı, raftan teslim alabilirsiniz.'}
+              </p>
             </div>
           </div>
+
+          <button
+            onClick={() => handleDismissCompleted(completedJob.id)}
+            className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black shadow-sm shrink-0 active:scale-95 transition-all"
+          >
+            Teslim Aldım
+          </button>
         </div>
       </div>
     );
   }
 
-  if (activeJobs.length === 0) {
-    return null;
-  }
-
+  // 2. AKTİF VEYA BEKLEYEN SİPARİŞLER
   const primaryJob = activeJobs[0];
-  const secondaryJob = activeJobs[1];
+  const isWashing = primaryJob.status === 'active' || primaryJob.status === 'washing';
 
   return (
-    <div className="flex flex-col space-y-2.5">
+    <div className="flex flex-col space-y-2 animate-fade-in">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-white tracking-tight">Aktif İşlemler</h2>
-        <Link to="/orders" className="text-[13px] font-bold text-[#C5A059] hover:opacity-80 flex items-center gap-1">
-          Tümünü Gör <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+        <div className="flex items-center gap-2">
+          <span className={`w-1.5 h-3.5 rounded-full ${isWashing ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+          <h2 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            Sipariş Durumu
+          </h2>
+        </div>
+        <Link to="/orders" className="text-xs font-bold text-[#C5A059] hover:underline flex items-center gap-0.5">
+          <span>Detay ({activeJobs.length})</span>
+          <span className="material-symbols-outlined text-[14px]">chevron_right</span>
         </Link>
       </div>
-      
-      {/* Highlight Card */}
-      <div className="bg-white dark:bg-surface-card rounded-2xl dark:rounded-[22px] p-4 border border-slate-200/80 dark:border-border-dark shadow-sm dark:shadow-none flex items-center justify-between gap-3 transition-colors duration-300">
+
+      <div
+        onClick={() => navigate('/orders')}
+        className={`relative overflow-hidden rounded-2xl p-4 border transition-all cursor-pointer active:scale-[0.99] shadow-sm flex items-center justify-between gap-3 ${
+          isWashing
+            ? 'bg-gradient-to-r from-blue-950/40 to-indigo-950/30 border-blue-500/40'
+            : 'bg-gradient-to-r from-amber-950/40 to-slate-900 border-amber-500/40'
+        }`}
+      >
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-surface-card-subtle border border-[#C5A059]/25 flex items-center justify-center flex-shrink-0 text-amber-700 dark:text-[#C5A059]">
-            <span className="material-symbols-outlined text-[24px]">
-              local_laundry_service
+          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+            isWashing
+              ? 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+              : 'bg-amber-500/20 text-[#C5A059] border-amber-500/30'
+          }`}>
+            <span className={`material-symbols-outlined text-[24px] ${isWashing ? 'animate-spin' : ''}`}>
+              {isWashing ? 'cyclone' : 'hourglass_top'}
             </span>
           </div>
-          <div className="flex flex-col min-w-0">
-            <h3 className="text-[14px] font-bold text-[#0F172A] dark:text-white truncate leading-tight">
-              {primaryJob.station || 'Makine'}
-            </h3>
-            <span className="text-[12px] text-slate-500 dark:text-text-muted mt-0.5 font-medium">
-              Rezervasyon • <span className="text-amber-800 dark:text-[#E5C158] font-semibold dark:font-mono">#{primaryJob.id.split('-')[0]}</span>
-            </span>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
+                {isWashing ? 'Çamaşırınız Yıkanıyor' : 'Siparişiniz Sırada Bekliyor'}
+              </h3>
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                isWashing ? 'bg-blue-500 text-white' : 'bg-amber-500 text-slate-950'
+              }`}>
+                {isWashing ? 'Yıkanıyor' : 'Bekliyor'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300 truncate mt-0.5">
+              Raf/Sepet: <strong className="text-white">{primaryJob.station || 'Belirtilmedi'}</strong> • {primaryJob.mode || 'Standart'}
+            </p>
           </div>
         </div>
-        <div className="flex-shrink-0">
-          <span className="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-[#C5A059] text-amber-800 dark:text-[#0f172a] border border-amber-200/60 dark:border-none px-3.5 py-1.5 rounded-full font-bold text-[11px] shadow-sm dark:shadow-[0_0_12px_rgba(197,160,89,0.35)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-[#0f172a] animate-pulse"></span>
-            {primaryJob.status === 'active' || primaryJob.status === 'washing' ? 'Çalışıyor' : 'Bekliyor'}
-          </span>
+
+        <div className="flex items-center gap-1 text-slate-400 shrink-0">
+          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
         </div>
       </div>
-      
-      {/* Second status item */}
-      {secondaryJob && (
-        <div className="bg-white dark:bg-surface-card/60 rounded-2xl dark:rounded-[18px] px-4 py-3 border border-slate-200/80 dark:border-border-dark/60 shadow-sm dark:shadow-none flex items-center justify-between text-[12px] transition-colors duration-300">
-          <div className="flex items-center gap-2 text-slate-500 dark:text-text-muted">
-            <span className="material-symbols-outlined text-[16px] text-[#C5A059]">
-              local_laundry_service
-            </span>
-            <span className="font-medium dark:font-normal text-slate-600 dark:text-text-muted">
-              {secondaryJob.station || 'Makine'} Randevusu
-            </span>
-          </div>
-          <span className="font-semibold text-[#0F172A] dark:text-white">
-            {new Date(secondaryJob.created_at).toLocaleTimeString('tr-TR', {hour: '2-digit', minute:'2-digit'})}
-          </span>
-        </div>
-      )}
     </div>
   );
 };

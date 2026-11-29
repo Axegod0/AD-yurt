@@ -6,8 +6,24 @@ import NotificationsModal from './NotificationsModal';
 const Header = ({ title, showUserName = true, showAdminButton = true }) => {
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
-  const [userData, setUserData] = useState({ fullName: '', role: '', initials: 'AD', badge: '' });
-  const [loading, setLoading] = useState(true);
+  const getCachedUserData = () => {
+    try {
+      const cached = localStorage.getItem('ad_cached_profile');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return {
+          fullName: parsed.fullName || '',
+          role: parsed.role || '',
+          initials: parsed.initials || 'AD',
+          badge: parsed.badge || ''
+        };
+      }
+    } catch {}
+    return { fullName: '', role: '', initials: 'AD', badge: '' };
+  };
+
+  const [userData, setUserData] = useState(getCachedUserData);
+  const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -34,12 +50,14 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
             initials = names[0].substring(0, 2).toUpperCase();
           }
           
-          setUserData({
+          const newUserData = {
             fullName: profile.full_name || 'Misafir',
             role: profile.role === 'student' ? 'Talebe' : profile.role === 'admin' ? 'Yönetici' : 'Kullanıcı',
             initials,
             badge: profile.badge || ''
-          });
+          };
+          setUserData(newUserData);
+          localStorage.setItem('ad_cached_profile', JSON.stringify({ ...newUserData, balance: profile.balance }));
         }
       }
       setLoading(false);
@@ -60,28 +78,14 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
     fetchUser();
     fetchUnreadCount();
 
-    // Request browser notification permissions
-    if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
-      Notification.requestPermission();
-    }
-
     let subscription;
     const setupRealtime = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         subscription = supabase
           .channel('public:notifications')
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, payload => {
-            const newNotif = payload.new;
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => {
             setUnreadCount(prev => prev + 1);
-            
-            // Trigger push notification
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(newNotif.title, {
-                body: newNotif.content,
-                icon: '/vite.svg'
-              });
-            }
           })
           .subscribe();
       }
@@ -98,13 +102,13 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
 
   return (
     <>
-      <header className="fixed top-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-100 dark:border-[#C5A059]/15 transition-colors duration-300">
-        <div className="h-16 px-5 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 w-full z-50 pt-safe bg-white/90 dark:bg-[#07090e]/90 backdrop-blur-xl border-b border-slate-100 dark:border-[#C5A059]/15 transition-colors duration-300">
+        <div className="h-16 px-4 max-w-lg mx-auto flex items-center justify-between gap-2">
           <div 
             onClick={() => navigate('/')} 
-            className="flex items-center gap-3 cursor-pointer active:opacity-70 transition-opacity"
+            className="flex items-center gap-2.5 cursor-pointer active:opacity-70 transition-opacity min-w-0 flex-1"
           >
-            <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 flex items-center justify-center flex-shrink-0">
               <img 
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-AT7oTa3IgYWL3P6Dz1pN0tSoNV7ph0MsQm-je--5MzhcNx99qjS9vDN-01JaSpf7ZXmefJWBfv0O5bdb4LL58L8QgIqHxNlmcncK9eQ5MlFfgkRfV_bqs2vm4PB74mlFgv7A_c_fZuzFG6AoeTkPM4l9EcCHVpYt9_ThuQiTEt2ewGdRQdAHSFOfamuNhB7Q2SzCJItISBTDeDe1PoZxVejrZM11VFuFHQuB8zl6T__Gr44Q7t_VV08ypb99WOnifFo" 
                 alt="AD Logo" 
@@ -116,7 +120,7 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
                 className="w-full h-full object-contain hidden dark:block" 
               />
             </div>
-            <div className="flex flex-col justify-center">
+            <div className="flex flex-col justify-center min-w-0 flex-1">
               {loading ? (
                 <div className="flex flex-col gap-1.5 py-1">
                   <div className="w-24 h-4 bg-slate-200 dark:bg-white/10 rounded animate-pulse"></div>
@@ -124,19 +128,29 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
                 </div>
               ) : title ? (
                 <>
-                  <h1 className="text-[17px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight">{title}</h1>
-                  {showUserName && <span className="text-[11px] font-medium text-slate-500 dark:text-text-muted leading-none mt-0.5">{userData.fullName} • {userData.role}</span>}
+                  <h1 className="text-[16px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">{title}</h1>
+                  {showUserName && (
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-text-muted leading-none mt-0.5 truncate">
+                      {userData.fullName} • {userData.role}
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
-                  <span className="text-[12px] font-medium text-slate-500 dark:text-text-muted leading-none">Hoş geldin</span>
-                  <h1 className="text-[19px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight mt-0.5">{userData.fullName}</h1>
-                  <span className="text-[11px] text-[#C5A059] font-medium leading-none mt-0.5">{userData.role}</span>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-text-muted leading-none">Hoş geldin</span>
+                  <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                    <h1 className="text-[16px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate max-w-[170px] sm:max-w-[220px]">
+                      {userData.fullName}
+                    </h1>
+                  </div>
+                  <span className="text-[10px] text-[#C5A059] font-bold uppercase tracking-wider leading-none mt-0.5">
+                    {userData.role}
+                  </span>
                 </>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {showAdminButton && userData.role === 'Yönetici' && (
               <button
                 onClick={() => {

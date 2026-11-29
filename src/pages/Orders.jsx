@@ -71,9 +71,9 @@ const Orders = () => {
     <div className="bg-[#f8fafc] dark:bg-[#07090e] text-slate-800 dark:text-white font-body flex flex-col min-h-screen selection:bg-[#C5A059] selection:text-white transition-colors duration-300">
       <Header title="Siparişler" />
 
-      <main className="flex-1 flex flex-col relative w-full pt-16 pb-28">
-        <div className="flex flex-col w-full">
-          <div className="px-4 pt-3.5 pb-4 flex flex-col gap-3.5">
+      <main className="flex-1 flex flex-col relative w-full page-container px-4 max-w-lg mx-auto">
+        <div className="flex flex-col w-full pt-3">
+          <div className="pt-1 pb-4 flex flex-col gap-3.5">
             
             {loading ? (
               <div className="flex justify-center py-10">

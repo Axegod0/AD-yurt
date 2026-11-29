@@ -59,7 +59,7 @@ const CreateTicket = () => {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col pt-20 pb-safe px-4 max-w-lg mx-auto w-full">
+      <main className="flex-1 flex flex-col page-container-no-nav px-4 max-w-lg mx-auto w-full pt-3">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           
           <div className="flex flex-col gap-2">

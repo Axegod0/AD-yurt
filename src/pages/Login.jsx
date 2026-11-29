@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
 
@@ -6,22 +6,58 @@ const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    // Kayıtlı e-posta ve şifreyi yükle
+    const savedEmail = localStorage.getItem('ad_remember_email');
+    const savedPassword = localStorage.getItem('ad_remember_password');
+    const savedRemember = localStorage.getItem('ad_remember_me');
+
+    if (savedRemember === 'true') {
+      setRememberMe(true);
+      if (savedEmail) setEmail(savedEmail);
+      if (savedPassword) {
+        try {
+          setPassword(atob(savedPassword));
+        } catch {
+          setPassword(savedPassword);
+        }
+      }
+    } else if (savedRemember === 'false') {
+      setRememberMe(false);
+    }
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+        email: trimmedEmail,
+        password: trimmedPassword,
       });
 
       if (authError) throw authError;
+
+      // Beni Hatırla ayarı
+      if (rememberMe) {
+        localStorage.setItem('ad_remember_me', 'true');
+        localStorage.setItem('ad_remember_email', trimmedEmail);
+        localStorage.setItem('ad_remember_password', btoa(trimmedPassword));
+      } else {
+        localStorage.setItem('ad_remember_me', 'false');
+        localStorage.removeItem('ad_remember_email');
+        localStorage.removeItem('ad_remember_password');
+      }
 
       if (data.user) {
         const { data: profile } = await supabase.from('users').select('must_change_password').eq('id', data.user.id).single();
@@ -32,7 +68,11 @@ const Login = () => {
         }
       }
     } catch (err) {
-      setError(err.message || 'Giriş başarısız. Bilgilerinizi kontrol ediniz.');
+      if (err.message && err.message.toLowerCase().includes('invalid login credentials')) {
+        setError('E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+      } else {
+        setError(err.message || 'Giriş başarısız. Bilgilerinizi kontrol ediniz.');
+      }
     } finally {
       setLoading(false);
     }
@@ -153,6 +193,20 @@ const Login = () => {
                   <p className="text-[12px] text-slate-600 leading-snug">
                     İlk şifreniz yurt idaresi tarafından tanımlanan varsayılan paroladır.
                   </p>
+                </div>
+
+                {/* Beni Hatırla Seçeneği */}
+                <div className="flex items-center justify-between px-1">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input 
+                      type="checkbox" 
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 rounded text-[#C5A059] border-slate-300 focus:ring-[#C5A059]"
+                    />
+                    <span className="text-xs font-semibold text-slate-700">Beni Hatırla</span>
+                  </label>
+                  <span className="text-[11px] text-slate-400">Güvenli Oturum</span>
                 </div>
                 
                 {/* Primary Action Button */}

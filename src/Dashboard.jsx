@@ -5,12 +5,25 @@ import ActiveOrders from './components/ActiveOrders';
 import Announcements from './components/Announcements';
 import QuickActions from './components/QuickActions';
 import BottomNav from './components/BottomNav';
+import InteractiveAppTour from './components/InteractiveAppTour';
 import { supabase } from './supabase';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showTour, setShowTour] = useState(false);
+
+  useEffect(() => {
+    // Sadece bir kerelik ilk girişte veya ?tour=true ise turu başlat
+    const isCompleted = localStorage.getItem('ad_onboarding_v4_completed');
+    const isForceTour = location.search.includes('tour=true');
+
+    if (!isCompleted || isForceTour) {
+      setShowTour(true);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     // Check auth
@@ -43,26 +56,37 @@ const Dashboard = () => {
     <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased flex flex-col min-h-screen select-none transition-colors duration-300">
       <Header showAdminButton={true} />
       
-      <main className="flex flex-col relative w-full pt-24 pb-28 px-5 space-y-5">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto space-y-5">
         <BalanceCard />
 
         {/* Admin Paneli Hızlı Erişim (Sadece Yöneticilere Görünür) */}
         {isAdmin && (
           <div className="bg-amber-500/10 border border-[#C5A059]/40 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+              <button 
+                onClick={() => navigate('/admin')}
+                className="flex items-center gap-2 group text-left"
+              >
                 <span className="material-symbols-outlined text-[#C5A059] text-[20px]">admin_panel_settings</span>
-                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Yönetici Panelleri</span>
-              </div>
-              <span className="text-[10px] bg-amber-500/20 text-[#C5A059] font-bold px-2 py-0.5 rounded-full">Yetkili</span>
+                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider group-hover:text-[#C5A059] transition-colors">
+                  Yönetici Merkezi
+                </span>
+                <span className="material-symbols-outlined text-[#C5A059] text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+              </button>
+              <button
+                onClick={() => navigate('/admin')}
+                className="text-[10px] bg-[#C5A059] text-slate-950 font-black px-2.5 py-0.5 rounded-full shadow-sm active:scale-95 transition-all"
+              >
+                Yönetim Paneli
+              </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button 
                 onClick={() => navigate('/admin/laundry')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-blue-500 text-[18px]">local_laundry_service</span>
-                <span className="truncate">Sipariş Yönetimi</span>
+                <span className="truncate">Çamaşırhane</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/balance')} 
@@ -79,8 +103,15 @@ const Dashboard = () => {
                 <span className="truncate">Talebeler</span>
               </button>
               <button 
-                onClick={() => navigate('/admin/support')} 
+                onClick={() => navigate('/admin/lost-laundry')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
+              >
+                <span className="material-symbols-outlined text-pink-500 text-[18px]">checkroom</span>
+                <span className="truncate">Kayıp Eşya</span>
+              </button>
+              <button 
+                onClick={() => navigate('/admin/support')} 
+                className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left col-span-2 sm:col-span-1"
               >
                 <span className="material-symbols-outlined text-purple-500 text-[18px]">confirmation_number</span>
                 <span className="truncate">Destek Talepleri</span>
@@ -100,6 +131,17 @@ const Dashboard = () => {
       </main>
 
       <BottomNav />
+
+      {/* İlk Giriş & Ayarlardan Başlatılan İnteraktif Tanıtım Turu */}
+      <InteractiveAppTour 
+        isOpen={showTour} 
+        onClose={() => {
+          setShowTour(false);
+          if (location.search.includes('tour=true')) {
+            navigate('/', { replace: true });
+          }
+        }} 
+      />
     </div>
   );
 };

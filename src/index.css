@@ -3,20 +3,83 @@
 @tailwind utilities;
 
 @layer base {
-  html, body {
-    width: 100vw;
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --header-height: 4rem; /* 64px (h-16) */
+    --bottom-nav-height: 4rem; /* 64px (h-16) */
+  }
+
+  html {
+    width: 100%;
+    height: 100%;
     margin: 0;
     padding: 0;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     @apply bg-[#F8FAFC] dark:bg-[#07090e];
   }
+
   body {
-    overscroll-behavior: none;
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: auto;
+    @apply bg-[#F8FAFC] dark:bg-[#07090e];
   }
+
+  /* iPhone input zoom engelleme (iOS Safari 16px altındaki inputlarda otomatik yakınlaşır) */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  @media (min-width: 640px) {
+    input, select, textarea {
+      font-size: 14px !important;
+    }
+  }
+
+  /* GPU Hızlandırma & Donma/Kasma Engelleme */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  .backdrop-blur-xl, .backdrop-blur-md {
+    transform: translateZ(0);
+    will-change: transform;
+  }
+
+  /* Safe Area Utilities */
   .pb-safe {
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
   }
   .pt-safe {
     padding-top: max(env(safe-area-inset-top, 0px), 12px);
+  }
+
+  /* Sayfalar için Header ve BottomNav boşluk sınıfları */
+  .page-container {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 4rem);
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 4.5rem);
+  }
+
+  .page-container-no-nav {
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 4rem);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  }
+
+  /* Standalone / PWA / Web Clip / iOS Safari düzeltmeleri */
+  @supports (-webkit-touch-callout: none) {
+    .min-h-screen {
+      min-height: -webkit-fill-available;
+    }
   }
 }
 ::-webkit-scrollbar {

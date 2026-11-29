@@ -26,7 +26,7 @@ const ComingSoon = () => {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center relative w-full pt-16 pb-28 px-5 bg-[#f8fafc] dark:bg-[#07090e]">
+      <main className="flex-1 flex flex-col items-center justify-center relative w-full page-container px-5 max-w-lg mx-auto bg-[#f8fafc] dark:bg-[#07090e]">
         <div className="w-full max-w-sm flex flex-col items-center justify-center text-center p-8 bg-white dark:bg-[#0f1523] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm">
           <div className="w-20 h-20 rounded-full bg-amber-50 dark:bg-brand-gold/10 border border-amber-200 dark:border-brand-gold/20 flex items-center justify-center mb-6">
             <span className="material-symbols-outlined text-[40px] text-[#C5A059]">{icon}</span>

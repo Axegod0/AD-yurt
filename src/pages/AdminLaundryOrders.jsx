@@ -1,48 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
+import AdminHeader from '../components/AdminHeader';
 
 const AdminLaundryOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Cancel / Refund Modal state
+  const [cancelModalOrder, setCancelModalOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [isRefunding, setIsRefunding] = useState(false);
 
   const fetchOrders = async () => {
     setLoading(true);
-    
-    // Verify admin role
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      window.location.href = '/login';
-      return;
-    }
-    const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single();
-    if (!profile || profile.role !== 'admin') {
-      window.location.href = '/';
-      return;
-    }
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        window.location.href = '/login';
+        return;
+      }
+      const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single();
+      if (!profile || profile.role !== 'admin') {
+        window.location.href = '/';
+        return;
+      }
 
-    const { data, error } = await supabase
-      .from('laundry_orders')
-      .select(`
-        *,
-        users:user_id (full_name, room_number)
-      `)
-      .in('status', ['pending', 'active', 'washing'])
-      .order('created_at', { ascending: false });
+      // Adalet Şaşmasın: En eski sipariş EN ÜSTTE gözükür (ascending: true)
+      const { data, error } = await supabase
+        .from('laundry_orders')
+        .select(`
+          *,
+          users:user_id (id, full_name, room_number, email)
+        `)
+        .in('status', ['pending', 'active', 'washing'])
+        .order('created_at', { ascending: true });
 
-    if (!error && data) {
-      setOrders(data);
+      if (!error && data) {
+        setOrders(data);
+      }
+    } catch (err) {
+      console.error('Fetch error:', err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
     fetchOrders();
 
-    // Subscribe to realtime changes
+    // Subscribe to realtime updates
     const subscription = supabase
-      .channel('laundry_orders_changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laundry_orders' }, payload => {
+      .channel('admin_laundry_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'laundry_orders' }, () => {
         fetchOrders();
       })
       .subscribe();
@@ -52,286 +63,526 @@ const AdminLaundryOrders = () => {
     };
   }, []);
 
-  const handleStartWashing = async (id, currentStatus) => {
-    const order = orders.find(o => o.id === id);
-    if (!order) return;
+  // 1. ADIM: "Yıkamaya Başla"
+  const handleStartWashing = async (order) => {
+    try {
+      const { error } = await supabase
+        .from('laundry_orders')
+        .update({ 
+          status: 'active', 
+          progress_percentage: 15,
+          progress_label: 'Yıkanıyor',
+          started_at: new Date().toISOString()
+        })
+        .eq('id', order.id);
 
-    const { error } = await supabase
-      .from('laundry_orders')
-      .update({ 
-        status: 'active', 
-        progress_percentage: 0,
-        progress_label: 'Yıkama Başladı',
-        started_at: new Date().toISOString()
-      })
-      .eq('id', id);
+      if (!error) {
+        await supabase.from('notifications').insert([{
+          user_id: order.user_id,
+          type: 'laundry',
+          icon: 'cyclone',
+          title: 'Çamaşırınız Yıkanıyor',
+          content: `${order.station || 'Sepetiniz'} için yıkama işlemi başlatıldı.`
+        }]);
+        fetchOrders();
+      } else {
+        alert('İşlem başlatılırken hata oluştu: ' + error.message);
+      }
+    } catch (err) {
+      alert('Hata: ' + err.message);
+    }
+  };
 
-    if (!error) {
+  // 2. ADIM: "Yıkandı / Rafta" -> Kart listeden kaybolur
+  const handleCompleteWashing = async (order) => {
+    const confirmed = window.confirm(
+      `"${order.users?.full_name || 'Öğrenci'}" adlı talebenin çamaşırı yıkandı olarak işaretlenecek ve rafa alınacak. Onaylıyor musunuz?`
+    );
+    if (!confirmed) return;
+
+    try {
+      // 1. İstasyonu boşa çıkar
+      const stationNum = parseInt((order.station || '').replace(/\D/g, ''));
+      if (stationNum) {
+        try { 
+          await supabase.from('stations').update({ status: 'available' }).eq('id', stationNum); 
+        } catch (e) {
+          console.warn("Station update error:", e);
+        }
+      }
+
+      // 2. Öğrenciye bildirim ekle
       await supabase.from('notifications').insert([{
         user_id: order.user_id,
         type: 'laundry',
-        icon: 'cyclone',
-        title: 'Yıkama Başladı',
-        content: `Çamaşırınız yıkanmaya başlandı.`
+        icon: 'check_circle',
+        title: 'Çamaşırınız Hazır!',
+        content: `Çamaşırınız yıkandı. İstasyon/Raf: ${order.station || 'Çamaşırhane'} üzerinden teslim alabilirsiniz.`
       }]);
+
+      // 3. Siparişi sil (kart anında kaybolur)
+      const { error } = await supabase.from('laundry_orders').delete().eq('id', order.id);
+      if (error) {
+        alert('Hata: ' + error.message);
+      } else {
+        fetchOrders();
+      }
+    } catch (err) {
+      alert('İşlem tamamlanırken hata: ' + err.message);
     }
-    fetchOrders();
   };
 
-  const handleCancelOrder = async (id, cost, userId) => {
-    const confirmCancel = window.confirm('Siparişi iptal edip ücreti iade etmek istiyor musunuz?');
-    if (!confirmCancel) return;
+  // 3. İPTAL & İADE MODALINI AÇ
+  const openCancelModal = (order) => {
+    setCancelModalOrder(order);
+    setCancelReason('');
+  };
 
-    const { data: { user: adminUser } } = await supabase.auth.getUser();
-    
-    // Atomically refund via RPC
-    const { error: rpcError } = await supabase.rpc('process_refund', {
-      user_id_param: userId,
-      refund_amount: cost,
-      admin_id_param: adminUser ? adminUser.id : null,
-      description_text: 'Sipariş İptal İadesi (Admin)'
-    });
-    
-    if (rpcError) {
-      alert('İade işlemi sırasında hata oluştu: ' + rpcError.message);
+  // 4. İPTAL & İADEYİ TAMAMLA
+  const handleConfirmRefund = async () => {
+    if (!cancelModalOrder) return;
+    if (!cancelReason.trim()) {
+      alert('Lütfen iptal ve iade nedenini belirtin.');
       return;
     }
 
-    const { error } = await supabase.from('laundry_orders').delete().eq('id', id);
-    if (error) {
-      alert('Hata oluştu: ' + error.message);
-    } else {
-      const order = orders.find(o => o.id === id);
-      if (order) {
-        const stationNum = parseInt((order.station || '').replace(/\D/g, ''));
-        if (stationNum) {
-          try { await supabase.from('stations').update({ status: 'available' }).eq('id', stationNum); } catch (e) {}
+    setIsRefunding(true);
+    try {
+      const order = cancelModalOrder;
+      const { data: { user: adminUser } } = await supabase.auth.getUser();
+      const refundAmount = Number(order.cost) || 0;
+      const reasonText = cancelReason.trim();
+
+      // RPC ile atomik iade dene
+      let rpcSuccess = false;
+      if (refundAmount > 0) {
+        try {
+          const { error: rpcErr } = await supabase.rpc('process_refund', {
+            user_id_param: order.user_id,
+            refund_amount: refundAmount,
+            admin_id_param: adminUser ? adminUser.id : null,
+            description_text: `Sipariş İptali İadesi (${reasonText})`
+          });
+          if (!rpcErr) {
+            rpcSuccess = true;
+          } else {
+            console.warn("RPC failed, falling back to manual refund:", rpcErr);
+          }
+        } catch (e) {
+          console.warn("RPC call error:", e);
+        }
+
+        // RPC başarısız olursa doğrudan users ve transactions tablosuna yaz
+        if (!rpcSuccess) {
+          const { data: userData } = await supabase.from('users').select('balance').eq('id', order.user_id).single();
+          const currentBal = Number(userData?.balance) || 0;
+          await supabase.from('users').update({ balance: currentBal + refundAmount }).eq('id', order.user_id);
+          
+          await supabase.from('transactions').insert([{
+            user_id: order.user_id,
+            amount: refundAmount,
+            type: 'refund',
+            description: `Sipariş İptal İadesi: ${reasonText}`
+          }]);
         }
       }
-      fetchOrders();
-    }
-  };
 
-  const handleEarlyComplete = async (id) => {
-    const order = orders.find(o => o.id === id);
-    const confirmComplete = window.confirm('Yıkamayı tamamlayıp rafa almak istiyor musunuz?');
-    if (!confirmComplete || !order) return;
+      // Öğrenciye bildirim gönder
+      await supabase.from('notifications').insert([{
+        user_id: order.user_id,
+        type: 'laundry',
+        icon: 'cancel',
+        title: 'Sipariş İptal Edildi & İade Yapıldı',
+        content: `Çamaşırhane siparişiniz iptal edildi. Neden: "${reasonText}". ${refundAmount} AD Coin hesabınıza iade edildi.`
+      }]);
 
-    const { error } = await supabase.from('laundry_orders').delete().eq('id', id);
-
-    if (!error) {
+      // İstasyonu boşa çıkar
       const stationNum = parseInt((order.station || '').replace(/\D/g, ''));
       if (stationNum) {
         try { await supabase.from('stations').update({ status: 'available' }).eq('id', stationNum); } catch (e) {}
       }
 
-      await supabase.from('notifications').insert([{
-        user_id: order.user_id,
-        type: 'laundry',
-        icon: 'check_circle',
-        title: 'Çamaşırınız Hazır',
-        content: `Çamaşırınızın yıkaması tamamlandı. İstasyon: ${order.station} numaralı raftan teslim alabilirsiniz.`
-      }]);
+      // Siparişi sil
+      await supabase.from('laundry_orders').delete().eq('id', order.id);
+
+      setCancelModalOrder(null);
+      setCancelReason('');
+      fetchOrders();
+    } catch (err) {
+      alert('İade ve iptal işlemi sırasında hata oluştu: ' + err.message);
+    } finally {
+      setIsRefunding(false);
     }
-    fetchOrders();
   };
 
+  // Filtreleme ve arama
   const filteredOrders = orders.filter(order => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'pending') return order.status === 'pending';
-    if (activeFilter === 'active') return order.status === 'active' || order.status === 'washing';
-    return false;
+    // Sekme filtresi
+    if (activeFilter === 'pending' && order.status !== 'pending') return false;
+    if (activeFilter === 'active' && order.status !== 'active' && order.status !== 'washing') return false;
+
+    // Arama filtresi (öğrenci adı, oda, istasyon)
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const name = (order.users?.full_name || '').toLowerCase();
+      const room = (order.users?.room_number || '').toLowerCase();
+      const station = (order.station || '').toLowerCase();
+      return name.includes(q) || room.includes(q) || station.includes(q);
+    }
+    return true;
   });
 
-  const pendingOrders = orders.filter(o => o.status === 'pending');
-  const activeOrders = orders.filter(o => o.status === 'active' || o.status === 'washing');
+  const pendingCount = orders.filter(o => o.status === 'pending').length;
+  const activeCount = orders.filter(o => o.status === 'active' || o.status === 'washing').length;
+
+  const formatWaitTime = (createdAt) => {
+    if (!createdAt) return '';
+    const diffMs = new Date() - new Date(createdAt);
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'Yeni verildi';
+    if (diffMins < 60) return `${diffMins} dk önce`;
+    const hours = Math.floor(diffMins / 60);
+    const mins = diffMins % 60;
+    return `${hours} sa ${mins} dk önce`;
+  };
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-900 font-sans text-slate-900 dark:text-slate-100 min-h-screen flex flex-col antialiased">
-      <header className="fixed top-0 inset-x-0 z-50 bg-white dark:bg-[#07090e]/90 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.5)] pt-safe">
-        <div className="h-20 px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <img alt="logo" className="h-8 w-auto object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-AT7oTa3IgYWL3P6Dz1pN0tSoNV7ph0MsQm-je--5MzhcNx99qjS9vDN-01JaSpf7ZXmefJWBfv0O5bdb4LL58L8QgIqHxNlmcncK9eQ5MlFfgkRfV_bqs2vm4PB74mlFgv7A_c_fZuzFG6AoeTkPM4l9EcCHVpYt9_ThuQiTEt2ewGdRQdAHSFOfamuNhB7Q2SzCJItISBTDeDe1PoZxVejrZM11VFuFHQuB8zl6T__Gr44Q7t_VV08ypb99WOnifFo" />
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-headline-sm text-headline-sm text-[#C5A059] uppercase tracking-wider truncate">AD YURDU ADMİN</span>
-                <span className="px-1.5 py-0.5 rounded bg-[#C5A059]/10 text-[#C5A059] text-[9px] font-bold tracking-widest uppercase">PRO</span>
-              </div>
-              <span className="font-label-sm text-label-sm text-slate-500 dark:text-slate-400 tracking-tight truncate">ÇAMAŞIRHANE YÖNETİM PANELİ</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button className="w-11 h-11 rounded-full flex items-center justify-center text-slate-900 dark:text-slate-400 hover:text-[#C5A059] transition-colors relative">
-              <span className="material-symbols-outlined text-[22px]">notifications</span>
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#07090e]"></span>
-            </button>
-            <button onClick={() => window.location.href = '/profil'} className="w-8 h-8 rounded-full bg-[#C5A059] flex items-center justify-center shadow-[0_0_12px_rgba(197,160,89,0.35)] active:scale-95 transition-transform" title="Normal Hesaba Dön">
-              <span className="material-symbols-outlined text-white text-[18px]">person</span>
-            </button>
-          </div>
-        </div>
-      </header>
+    <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
+      <AdminHeader title="ÇAMAŞIRHANE YÖNETİMİ" subtitle="Canlı Sıra & Sepet Takip Sistemi" />
 
-      <main className="flex-1 w-full pt-[calc(env(safe-area-inset-top,12px)+6rem)] pb-28 px-5">
-        <section className="flex flex-col gap-4">
-          {/* Stats Overview */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col items-center justify-center p-3 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-white dark:bg-slate-800 shadow-sm">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-500">Bekleyen</span>
-              <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-[19px] font-bold text-amber-600 dark:text-amber-400">{pendingOrders.length}</span>
-              </div>
-            </div>
-            <div className="flex flex-col items-center justify-center p-3 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-white dark:bg-slate-800 shadow-sm">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">Yıkanıyor</span>
-              <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-[19px] font-bold text-blue-600 dark:text-blue-400">{activeOrders.length}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-            <button 
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4">
+        {/* Kontrol & Arama Çubuğu */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          {/* Sekmeler */}
+          <div className="flex items-center gap-1.5 p-1 bg-slate-200/80 dark:bg-white/5 rounded-2xl border border-slate-300/50 dark:border-white/10 shrink-0">
+            <button
               onClick={() => setActiveFilter('all')}
-              className={`px-4 py-1.5 rounded-full text-[11px] font-bold shadow-sm whitespace-nowrap transition-colors ${activeFilter === 'all' ? 'bg-slate-900 text-white dark:bg-amber-600' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'}`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeFilter === 'all'
+                  ? 'bg-white dark:bg-[#0e1422] text-[#C5A059] shadow-sm font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
               Tümü ({orders.length})
             </button>
-            <button 
+            <button
               onClick={() => setActiveFilter('pending')}
-              className={`px-4 py-1.5 rounded-full text-[11px] font-bold shadow-sm flex items-center gap-1.5 whitespace-nowrap transition-colors ${activeFilter === 'pending' ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'}`}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeFilter === 'pending'
+                  ? 'bg-white dark:bg-[#0e1422] text-amber-500 shadow-sm font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span> Bekleyenler
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <span>Bekleyen ({pendingCount})</span>
             </button>
-            <button 
+            <button
               onClick={() => setActiveFilter('active')}
-              className={`px-4 py-1.5 rounded-full text-[11px] font-bold shadow-sm flex items-center gap-1.5 whitespace-nowrap transition-colors ${activeFilter === 'active' ? 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'}`}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeFilter === 'active'
+                  ? 'bg-white dark:bg-[#0e1422] text-blue-500 shadow-sm font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <span className="w-2 h-2 rounded-full bg-blue-500"></span> Yıkananlar
+              <span className="w-2 h-2 rounded-full bg-blue-500" />
+              <span>Yıkanıyor ({activeCount})</span>
             </button>
           </div>
-        </section>
 
+          {/* Arama Input */}
+          <div className="relative flex-1 max-w-sm">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+              search
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Talebe adı, oda veya raf ara..."
+              className="w-full pl-9 pr-8 py-2 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#C5A059]"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Bilgilendirme Notu */}
+        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+          <div className="flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[#C5A059] text-[16px]">balance</span>
+            <span><strong>Adalet Kuralı:</strong> En erken sipariş veren sepet daima en üsttedir.</span>
+          </div>
+          <button
+            onClick={fetchOrders}
+            className="flex items-center gap-1 text-[#C5A059] hover:underline font-bold"
+          >
+            <span className="material-symbols-outlined text-[14px]">refresh</span>
+            <span>Yenile</span>
+          </button>
+        </div>
+
+        {/* Sipariş Listesi */}
         {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <span className="material-symbols-outlined animate-spin text-amber-500 text-3xl">sync</span>
+          <div className="flex flex-col items-center justify-center py-16 space-y-3">
+            <div className="w-8 h-8 border-2 border-[#C5A059] border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs text-slate-400">Çamaşırhane sırası yükleniyor...</p>
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 text-center space-y-3">
+            <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-400">
+              <span className="material-symbols-outlined text-[32px]">local_laundry_service</span>
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Şu An Çamaşır Sırası Yok</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                {searchQuery ? 'Aramanıza uygun sipariş bulunamadı.' : 'Talebelerden yeni sipariş geldiğinde canlı olarak burada belirecektir.'}
+              </p>
+            </div>
           </div>
         ) : (
-          <section className="flex flex-col gap-5 mt-6">
-            {filteredOrders.length === 0 && (
-              <div className="text-center py-10 text-slate-500 dark:text-slate-400 text-sm">
-                Gösterilecek sipariş bulunamadı.
-              </div>
-            )}
-            
-            {filteredOrders.map(order => (
-              <article key={order.id} className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden p-3 gap-3 bg-white dark:bg-slate-800">
-                <div className="absolute top-0 left-0 h-1 w-full" style={{ background: order.status === 'pending' ? '#f59e0b' : order.status === 'active' ? '#3b82f6' : '#10b981' }}></div>
-                
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2 flex-nowrap">
-                        <h3 className="text-[14px] font-bold text-slate-900 dark:text-white truncate">
-                          {order.users?.full_name || 'Bilinmiyor'}
-                        </h3>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 ${order.status === 'pending' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : order.status === 'active' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'}`}>
-                          {order.status === 'pending' ? 'Sırada' : order.status === 'active' ? 'Yıkanıyor' : 'Hazır'}
-                        </span>
+          <div className="space-y-3">
+            {filteredOrders.map((order, index) => {
+              const isPending = order.status === 'pending';
+              const isWashing = order.status === 'active' || order.status === 'washing';
+
+              return (
+                <div
+                  key={order.id}
+                  className={`relative overflow-hidden rounded-3xl p-4 sm:p-5 border transition-all duration-200 bg-white dark:bg-[#0e1422] shadow-sm ${
+                    isPending
+                      ? 'border-amber-500/40 hover:border-amber-500'
+                      : 'border-blue-500/40 hover:border-blue-500'
+                  }`}
+                >
+                  {/* Sol Kenar Durum Çizgisi */}
+                  <div
+                    className={`absolute left-0 top-0 bottom-0 w-1.5 ${
+                      isPending ? 'bg-amber-500' : 'bg-blue-500'
+                    }`}
+                  />
+
+                  {/* Üst Satır: Sıra No, Talebe Adı & Oda, Tutar */}
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {/* Sıra Numarası Rozeti */}
+                      <div className="flex flex-col items-center justify-center w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 shrink-0">
+                        <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-tighter">SIRA</span>
+                        <span className="text-sm font-black text-[#C5A059]">#{index + 1}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        Oda: {order.users?.room_number || '-'} • İstasyon: {order.station}
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
+                            {order.users?.full_name || 'İsimsiz Talebe'}
+                          </h4>
+                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-[#C5A059]/30 text-[#C5A059] text-[11px] font-bold">
+                            Oda: {order.users?.room_number || '-'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          Veriliş: {formatWaitTime(order.created_at)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Durum Rozeti & Ücret */}
+                    <div className="text-right shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                          isPending
+                            ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                            : 'bg-blue-500/15 text-blue-500 border border-blue-500/30'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${isPending ? 'bg-amber-500 animate-pulse' : 'bg-blue-500'}`} />
+                        {isPending ? 'Sırada Bekliyor' : 'Yıkanıyor'}
+                      </span>
+                      <div className="text-xs font-black text-[#C5A059] mt-1">
+                        {order.cost || 40} AD Coin
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Orta Bilgi Izgarası: Sepet/Raf No, Yıkama Modu, Yumuşatıcı */}
+                  <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs mb-4">
+                    {/* Sepet / Raf No */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
+                        Raf / Sepet No
+                      </span>
+                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
+                        <span className="material-symbols-outlined text-[16px] text-[#C5A059]">grid_view</span>
+                        {order.station || 'Belirtilmedi'}
+                      </span>
+                    </div>
+
+                    {/* Yıkama Modu */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
+                        Yıkama Modu
+                      </span>
+                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
+                        <span className="material-symbols-outlined text-[16px] text-blue-500">cyclone</span>
+                        {order.mode || order.basket_type || 'Standart'}
+                      </span>
+                    </div>
+
+                    {/* Yumuşatıcı Tercihi */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
+                        Yumuşatıcı
+                      </span>
+                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
+                        <span className="material-symbols-outlined text-[16px] text-pink-500">spa</span>
+                        {order.softener || order.detergent_type || 'Yok'}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-md text-[13px] font-bold shrink-0 bg-slate-50 dark:bg-slate-900 text-amber-600 dark:text-amber-500">
-                    {order.cost} AD
-                  </div>
-                </div>
 
-                <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="flex flex-col p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 gap-0.5">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Mod / Devir</span>
-                      <span className="text-[12px] font-bold text-slate-900 dark:text-white mt-0.5">{order.mode}</span>
-                      <span className="text-[11px] text-slate-600 dark:text-slate-400">{order.temperature || '-'}</span>
-                    </div>
-                    <div className="flex flex-col p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 gap-0.5">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Yumuşatıcı</span>
-                      <span className="text-[12px] font-bold text-slate-900 dark:text-white mt-0.5">{order.softener || 'İstenmedi'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {order.status === 'active' && (
-                  <div className="flex items-center gap-2 p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
-                    <span className="material-symbols-outlined text-blue-500 text-[18px] animate-spin">rotate_right</span>
-                    <span className="text-[12px] font-semibold text-blue-700 dark:text-blue-300">Yıkanıyor</span>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2 pt-1 mt-1 border-t border-slate-100 dark:border-slate-700/50">
-                  {order.status === 'pending' && (
-                    <>
-                      <button 
-                        onClick={() => handleStartWashing(order.id, order.status)}
-                        className="flex-1 py-2 px-3 rounded-lg text-white text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">play_arrow</span> Yıkamayı Başlat
-                      </button>
-                      <button 
-                        onClick={() => handleCancelOrder(order.id, order.cost, order.user_id)}
-                        className="py-2 px-3 rounded-lg border border-red-200 dark:border-red-900/50 text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-all text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
-                      >
-                        İptal
-                      </button>
-                    </>
-                  )}
-                  {order.status === 'active' && (
-                    <button 
-                      onClick={() => handleEarlyComplete(order.id)}
-                      className="w-full py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all text-amber-700 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:text-amber-400 dark:hover:bg-slate-700"
+                  {/* Alt İşlem Butonları */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    {/* İptal & İade Butonu */}
+                    <button
+                      onClick={() => openCancelModal(order)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold transition-all active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[16px]">verified</span> Tamamlandı İşaretle / Rafa Al
+                      <span className="material-symbols-outlined text-[16px]">cancel</span>
+                      <span>İptal & İade</span>
                     </button>
-                  )}
-                  {order.status === 'completed' && (
-                    <button 
-                      onClick={() => handleDeliverToStudent(order.id)}
-                      className="w-full py-2 px-3 rounded-lg text-white text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all bg-green-600 hover:bg-green-700"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">how_to_reg</span> Öğrenciye Teslim Edildi
-                    </button>
-                  )}
+
+                    {/* Durum İlerleme Butonları */}
+                    <div className="flex items-center gap-2">
+                      {isPending ? (
+                        /* 1. ADIM: Yıkamaya Başla */
+                        <button
+                          onClick={() => handleStartWashing(order)}
+                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition-all active:scale-95"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">play_arrow</span>
+                          <span>Yıkamaya Başla</span>
+                        </button>
+                      ) : (
+                        /* 2. ADIM: Yıkandı / Rafta -> Kart Kaybolur */
+                        <button
+                          onClick={() => handleCompleteWashing(order)}
+                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-md shadow-emerald-500/20 transition-all active:scale-95"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                          <span>Yıkandı / Rafta (Bitir)</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </article>
-            ))}
-          </section>
+              );
+            })}
+          </div>
         )}
       </main>
 
-      {/* Bottom Nav Simulation */}
-      <nav className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-md">
-        <div className="grid grid-cols-4 items-center h-16 px-2 max-w-lg mx-auto">
-          <a href="/admin/laundry" className="flex flex-col items-center justify-center gap-1 py-1 text-amber-600 dark:text-amber-500 font-bold transition-colors">
-            <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
-            <span className="text-[10px] uppercase tracking-wide font-bold">Siparişler</span>
-          </a>
-          <a href="/admin/balance" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
-            <span className="text-[10px] uppercase tracking-wide">Kasa & Finans</span>
-          </a>
-          <a href="/admin/support" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]">support_agent</span>
-            <span className="text-[10px] uppercase tracking-wide">Destek</span>
-          </a>
-          <a href="/admin/students" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]">groups</span>
-            <span className="text-[10px] uppercase tracking-wide">Talebeler</span>
-          </a>
+      {/* İPTAL & İADE MODAL / POP-UP */}
+      {cancelModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-red-500">
+                <span className="material-symbols-outlined text-[24px]">assignment_return</span>
+                <h3 className="text-base font-extrabold">Sipariş İptali ve AD Coin İadesi</h3>
+              </div>
+              <button
+                onClick={() => setCancelModalOrder(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 hover:text-white flex items-center justify-center text-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* İptal Edilen Sipariş Özeti */}
+            <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Talebe:</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {cancelModalOrder.users?.full_name || 'İsimsiz'} (Oda: {cancelModalOrder.users?.room_number || '-'})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Sepet / Raf:</span>
+                <span className="font-bold text-[#C5A059]">{cancelModalOrder.station || 'Belirtilmedi'}</span>
+              </div>
+              <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-white/10">
+                <span className="text-slate-400">İade Tutarı:</span>
+                <span className="font-black text-emerald-500">+{cancelModalOrder.cost || 40} AD Coin</span>
+              </div>
+            </div>
+
+            {/* İade Nedeni Girişi */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                İptal ve İade Nedeni <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows={3}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Örn: Talebenin talebi üzerine iptal edildi / Makinede arıza oluştu..."
+                className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-red-500"
+              />
+              {/* Hızlı Şablon Butonları */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {[
+                  'Talebe isteği ile iptal',
+                  'Makinede arıza oluştu',
+                  'Deterjan/Sepet uygunsuzluğu',
+                  'Yanlış sepet seçimi'
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCancelReason(preset)}
+                    className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition-colors"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Onay Butonları */}
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                onClick={() => setCancelModalOrder(null)}
+                disabled={isRefunding}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 text-xs font-bold transition-all active:scale-95"
+              >
+                Vazgeç
+              </button>
+              <button
+                onClick={handleConfirmRefund}
+                disabled={isRefunding || !cancelReason.trim()}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-black shadow-md shadow-red-500/20 transition-all active:scale-95"
+              >
+                {isRefunding ? (
+                  <>
+                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>İade Ediliyor...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[16px]">check</span>
+                    <span>İadeyi Yap ve İptal Et</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
     </div>
   );
 };

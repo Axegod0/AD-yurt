@@ -1,35 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
+import AdminHeader from '../components/AdminHeader';
 
 const AdminBalanceManagement = () => {
-  const [activeTab, setActiveTab] = useState('topup');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all');
-
-  const [transactions, setTransactions] = useState([]);
+  const [activeTab, setActiveTab] = useState('topup'); // 'topup' | 'expense'
   const [users, setUsers] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Form State
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [amount, setAmount] = useState('100');
-  const [description, setDescription] = useState('');
-  const [donorName, setDonorName] = useState('');
-  const [expenseName, setExpenseName] = useState('');
   const [adminUser, setAdminUser] = useState(null);
 
-  useEffect(() => {
-    fetchInitialData();
-    const subscription = supabase
-      .channel('public:transactions')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
-        fetchInitialData();
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(subscription);
-    };
-  }, []);
+  // Topup Form State
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [amountType, setAmountType] = useState('100'); // '100', '200', 'custom'
+  const [customAmount, setCustomAmount] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Expense Form State
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseReason, setExpenseReason] = useState('');
+  const [expenseAccount, setExpenseAccount] = useState('Nakit Kasa'); // 'Nakit Kasa', 'Banka / Havale', 'Yurt Yönetim Fonu', 'Diğer'
+
+  // Drawer (Çekmece) State
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [drawerSearch, setDrawerSearch] = useState('');
+  const [drawerFilter, setDrawerFilter] = useState('all'); // 'all', 'topup', 'expense'
+
+  // Toast
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const showToast = (msg, isError = false) => {
+    setToastMessage({ text: msg, isError });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   const fetchInitialData = async () => {
     setLoading(true);
@@ -47,538 +50,810 @@ const AdminBalanceManagement = () => {
       }
       setAdminUser(userData);
 
-      // Fetch users for dropdown
-      const { data: usersData } = await supabase.from('users').select('id, full_name, room_number, balance').order('full_name');
+      // Fetch users
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('id, full_name, room_number, balance')
+        .order('full_name');
       if (usersData) setUsers(usersData);
 
-      // Fetch transactions with user info
+      // Fetch transactions with related user
       const { data: txData } = await supabase
         .from('transactions')
         .select(`
           *,
-          users!transactions_user_id_fkey (
+          users:user_id (
+            id,
             full_name,
             room_number
           )
         `)
         .order('created_at', { ascending: false });
-      
+
       if (txData) setTransactions(txData);
     } catch (error) {
-      console.error("Data fetch error:", error);
+      console.error("Fetch error:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    setAmount('100');
-    setDescription('');
-    setSelectedUserId('');
-    setDonorName('');
-    setExpenseName('');
+  useEffect(() => {
+    fetchInitialData();
+
+    const subscription = supabase
+      .channel('admin_balance_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
+        fetchInitialData();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
+  }, []);
+
+  // 1. HIZLI BAKİYE YÜKLEME (GELİR - Yükleme sebebine gerek yok)
+  const handleTopupSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedUserId) {
+      alert('Lütfen bakiye yüklenecek talebeyi seçin.');
+      return;
+    }
+
+    const finalAmount = amountType === 'custom' ? parseInt(customAmount) : parseInt(amountType);
+    if (isNaN(finalAmount) || finalAmount <= 0) {
+      alert('Lütfen geçerli bir yükleme miktarı girin.');
+      return;
+    }
+
+    const targetUser = users.find(u => u.id === selectedUserId);
+    if (!targetUser) return;
+
+    setIsSubmitting(true);
+    try {
+      const newBalance = (targetUser.balance || 0) + finalAmount;
+
+      // Log transaction
+      const { error: txErr } = await supabase.from('transactions').insert([{
+        user_id: targetUser.id,
+        admin_id: adminUser?.id || null,
+        amount: finalAmount,
+        type: 'topup_cash',
+        description: `Bakiye Yükleme (+${finalAmount} AD Coin)`
+      }]);
+      if (txErr) throw txErr;
+
+      // Update user balance
+      const { error: userErr } = await supabase
+        .from('users')
+        .update({ balance: newBalance })
+        .eq('id', targetUser.id);
+      if (userErr) throw userErr;
+
+      // Send in-app notification to student
+      await supabase.from('notifications').insert([{
+        user_id: targetUser.id,
+        type: 'balance',
+        icon: 'account_balance_wallet',
+        title: 'Bakiye Yüklendi',
+        content: `Hesabınıza ${finalAmount} AD Coin yüklendi. Güncel bakiyeniz: ${newBalance} AD Coin.`
+      }]);
+
+      showToast(`${targetUser.full_name} adlı talebeye ${finalAmount} AD Coin başarıyla yüklendi.`);
+      setSelectedUserId('');
+      setUserSearch('');
+      setCustomAmount('');
+      setAmountType('100');
+      fetchInitialData();
+    } catch (err) {
+      showToast('Yükleme sırasında hata: ' + err.message, true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSubmit = async (e) => {
+  // 2. GİDER KAYDETME (Neden ve Hangi hesaptan yapıldığı zorunlu)
+  const handleExpenseSubmit = async (e) => {
     e.preventDefault();
-    if (!adminUser) return alert("Admin oturumu bulunamadı!");
-    
-    let txAmount = parseInt(amount);
-    if (isNaN(txAmount) || txAmount <= 0) return alert("Geçerli bir tutar girin.");
+    const finalAmount = parseInt(expenseAmount);
+    if (isNaN(finalAmount) || finalAmount <= 0) {
+      alert('Lütfen geçerli bir gider tutarı girin.');
+      return;
+    }
+
+    if (!expenseReason.trim()) {
+      alert('Lütfen gider nedenini / açıklamasını belirtin.');
+      return;
+    }
+
+    if (!expenseAccount.trim()) {
+      alert('Lütfen hangi hesaptan harcama yapıldığını seçin.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const desc = `[GİDER - ${expenseAccount}] ${expenseReason.trim()}`;
+
+      const { error: txErr } = await supabase.from('transactions').insert([{
+        user_id: adminUser.id,
+        admin_id: adminUser.id,
+        amount: finalAmount,
+        type: 'wash_payment', // marked as expense by description
+        description: desc
+      }]);
+      if (txErr) throw txErr;
+
+      showToast(`Gider başarıyla kaydedildi: ${finalAmount} AD Coin (${expenseAccount})`);
+      setExpenseAmount('');
+      setExpenseReason('');
+      fetchInitialData();
+    } catch (err) {
+      showToast('Gider kaydedilirken hata: ' + err.message, true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // 3. HATALI İŞLEM SİLME (CİRO VE BAKİYE DÜZELTME)
+  const handleDeleteTransaction = async (tx) => {
+    const isTopup = tx.type === 'topup_cash';
+    const isExpense = tx.description?.includes('[GİDER');
+    const studentName = tx.users?.full_name || 'Kullanıcı';
+
+    let confirmPrompt = '';
+    if (isTopup) {
+      confirmPrompt = `DİKKAT: Bu yükleme işlemini (${tx.amount} AD Coin) sildiğinizde, ${studentName} adlı talebenin bakiyesinden bu miktar GERİ ALINACAK ve cirodan düşülecektir.\n\nHatalı işlemi silmek istiyor musunuz?`;
+    } else if (isExpense) {
+      confirmPrompt = `Bu gider kaydını (${tx.amount} AD Coin) silmek ve kasaya iade etmek istiyor musunuz?`;
+    } else {
+      confirmPrompt = `Bu işlem kaydını silmek istediğinize emin misiniz?`;
+    }
+
+    const confirmed = window.confirm(confirmPrompt);
+    if (!confirmed) return;
 
     try {
-      if (activeTab === 'topup' || activeTab === 'deduct') {
-        if (!selectedUserId) return alert("Lütfen bir öğrenci seçin.");
-        const selectedUser = users.find(u => u.id === selectedUserId);
-        if (!selectedUser) return;
+      // Eğer bir bakiye yüklemesi siliniyorsa, talebenin bakiyesinden bu tutarı düş!
+      if (isTopup && tx.user_id) {
+        const { data: targetUser } = await supabase
+          .from('users')
+          .select('balance')
+          .eq('id', tx.user_id)
+          .single();
 
-        const isDeduct = activeTab === 'deduct';
-        const type = isDeduct ? 'wash_payment' : 'topup_cash';
-        let txDesc = description || (isDeduct ? "Bakiye Düşümü (Admin)" : "Bakiye Yükleme (Nakit)");
-        if (isDeduct) txDesc = `[KESINTI] ${txDesc}`;
-        
-        const newBalance = isDeduct ? (selectedUser.balance || 0) - txAmount : (selectedUser.balance || 0) + txAmount;
-
-        // 1. Log transaction
-        const { error: txError } = await supabase.from('transactions').insert([{
-          user_id: selectedUser.id,
-          admin_id: adminUser.id,
-          amount: txAmount,
-          type: type,
-          description: txDesc
-        }]);
-        if (txError) throw txError;
-
-        // 2. Update user balance
-        const { error: updateError } = await supabase.from('users')
-          .update({ balance: newBalance })
-          .eq('id', selectedUser.id);
-        if (updateError) throw updateError;
-        
-        alert("İşlem başarıyla gerçekleşti.");
-
-      } else if (activeTab === 'bagis' || activeTab === 'gider') {
-        const isExpense = activeTab === 'gider';
-        const type = isExpense ? 'wash_payment' : 'topup_cash';
-        
-        const entityName = isExpense ? expenseName : donorName;
-        if (!entityName) return alert(isExpense ? "Gider kalemi girin." : "Bağışçı adı girin.");
-        
-        let txDesc = description || (isExpense ? "Kasa Gideri" : "Dış Bağış");
-        txDesc = isExpense ? `[GIDER - ${entityName}] ${txDesc}` : `[BAGIS - ${entityName}] ${txDesc}`;
-        
-        // Log transaction tied to admin user (since user_id is required)
-        const { error: txError } = await supabase.from('transactions').insert([{
-          user_id: adminUser.id,
-          admin_id: adminUser.id,
-          amount: txAmount,
-          type: type,
-          description: txDesc
-        }]);
-        if (txError) throw txError;
-        
-        alert("Kasa hareketi başarıyla işlendi.");
+        if (targetUser) {
+          const currentBal = Number(targetUser.balance) || 0;
+          const correctedBal = Math.max(0, currentBal - tx.amount);
+          await supabase
+            .from('users')
+            .update({ balance: correctedBal })
+            .eq('id', tx.user_id);
+        }
       }
-      
-      handleTabChange(activeTab); // Reset form
+
+      // Transactions tablosundan kaydı sil
+      const { error: delErr } = await supabase
+        .from('transactions')
+        .delete()
+        .eq('id', tx.id);
+
+      if (delErr) throw delErr;
+
+      showToast('Hatalı işlem başarıyla silindi ve bakiye/ciro düzeltildi.');
       fetchInitialData();
-    } catch (error) {
-      console.error(error);
-      alert("İşlem sırasında hata oluştu: " + error.message);
+    } catch (err) {
+      showToast('İşlem silinirken hata: ' + err.message, true);
     }
   };
 
-  const getTabContent = () => {
-    switch (activeTab) {
-      case 'topup':
-        return {
-          title: 'Talebe Seç',
-          placeholder: 'Örn: Ahmet Yılmaz, B-304',
-          btnText: '+ BAKİYE YÜKLE',
-          btnColor: 'bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600',
-          btnTextColor: 'text-white dark:text-slate-900',
-          sign: '+'
-        };
-      case 'deduct':
-        return {
-          title: 'Talebe Seç',
-          placeholder: 'Örn: Kadir Arslan, A-108',
-          btnText: '- BAKİYE DÜŞ',
-          btnColor: 'bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600',
-          btnTextColor: 'text-white',
-          sign: '-'
-        };
-      case 'bagis':
-        return {
-          title: 'Dış Bağışçı Adı veya Kurum',
-          placeholder: 'Örn: Hacı Mahmut Vakfı...',
-          btnText: '+ KASAYA BAĞIŞ EKLE',
-          btnColor: 'bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600',
-          btnTextColor: 'text-white dark:text-slate-900',
-          sign: '+'
-        };
-      case 'gider':
-        return {
-          title: 'Gider Kalemi / Tedarikçi Firma',
-          placeholder: 'Örn: Deterjan Alımı...',
-          btnText: '- GİDERİ KASADAN DÜŞ',
-          btnColor: 'bg-slate-700 hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-700',
-          btnTextColor: 'text-white',
-          sign: '-'
-        };
-      default:
-        return {};
-    }
-  };
+  // Finansal Metrikler
+  let toplamGelir = 0;
+  let toplamGider = 0;
+  let bugunYuklenen = 0;
 
-  const tabInfo = getTabContent();
-
-  // Metrics calculation
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  let netKasa = 0;
-  let gunlukYuklenen = 0;
-  let bugunYikamaSayisi = 0;
-  let giderVeIade = 0;
-
   transactions.forEach(tx => {
-    const isToday = new Date(tx.created_at) >= today;
     const isTopup = tx.type === 'topup_cash';
-    const isBagis = tx.description?.includes('[BAGIS');
-    const isGider = tx.description?.includes('[GIDER');
-    const isKesinti = tx.description?.includes('[KESINTI');
-    const isWash = tx.type === 'wash_payment' && !isGider && !isKesinti && !tx.description?.includes('password_changed'); // standard wash
+    const isExpense = tx.description?.includes('[GİDER');
+    const isToday = new Date(tx.created_at) >= today;
 
     if (isTopup) {
-      netKasa += tx.amount;
-      if (isToday && !isBagis) {
-        gunlukYuklenen += tx.amount;
-      }
-    } else if (tx.type === 'wash_payment') {
-      if (isGider || isKesinti) {
-        netKasa -= tx.amount;
-        if (isToday) giderVeIade += tx.amount;
-      } else {
-        // wash_payment is just student spending coin, doesn't change actual cash if they already paid.
-        // Wait, does "Net Kasa" include cash on hand or total coin circulating? 
-        // Real cash comes in during topup_cash, goes out during refund (kesinti) or gider.
-        if (isToday && isWash) bugunYikamaSayisi++;
-      }
+      toplamGelir += tx.amount || 0;
+      if (isToday) bugunYuklenen += tx.amount || 0;
+    } else if (isExpense) {
+      toplamGider += tx.amount || 0;
     }
   });
 
-  const parsedTransactions = transactions.map(tx => {
-    const dateStr = new Date(tx.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const netKasa = toplamGelir - toplamGider;
+  const circulatingStudentBalance = users.reduce((acc, u) => acc + (Number(u.balance) || 0), 0);
+
+  // Filtrelenmiş Talebe Arama (Bakiye Yükleme Formu İçin)
+  const filteredUsers = users.filter(u => {
+    if (!userSearch.trim()) return true;
+    const q = userSearch.toLowerCase();
+    const name = (u.full_name || '').toLowerCase();
+    const room = (u.room_number || '').toLowerCase();
+    return name.includes(q) || room.includes(q);
+  });
+
+  // Çekmece İşlemleri Filtresi
+  const filteredDrawerTransactions = transactions.filter(tx => {
     const isTopup = tx.type === 'topup_cash';
-    const isBagis = tx.description?.includes('[BAGIS');
-    const isGider = tx.description?.includes('[GIDER');
-    const isKesinti = tx.description?.includes('[KESINTI');
+    const isExpense = tx.description?.includes('[GİDER');
 
-    let badge = 'Bilinmeyen';
-    let actionStr = 'İşlem';
-    let uiType = 'topup'; 
-    let subject = tx.users?.full_name || 'Bilinmiyor';
+    if (drawerFilter === 'topup' && !isTopup) return false;
+    if (drawerFilter === 'expense' && !isExpense) return false;
 
-    if (isBagis) {
-      uiType = 'bagis';
-      badge = 'Nakit Bağış / Destek';
-      actionStr = 'Makbuzlu';
-      const match = tx.description.match(/\[BAGIS - (.*?)\]/);
-      if (match) subject = match[1];
-    } else if (isGider) {
-      uiType = 'gider';
-      badge = 'Gider / Sarf Tedarik';
-      actionStr = 'Kasa Çıkışı';
-      const match = tx.description.match(/\[GIDER - (.*?)\]/);
-      if (match) subject = match[1];
-    } else if (isKesinti) {
-      uiType = 'deduct';
-      badge = 'Bakiye Düş / Düzeltme';
-      actionStr = 'Düşüldü';
-    } else if (isTopup) {
-      uiType = 'topup';
-      badge = 'Bakiye Yükleme (Nakit)';
-      actionStr = 'Yüklendi';
-    } else if (tx.type === 'wash_payment') {
-      uiType = 'income';
-      badge = 'Çamaşır Yıkama';
-      actionStr = 'Tahsil Edildi';
-    } else if (tx.type === 'password_changed') {
-      uiType = 'system';
-      badge = 'Sistem İşlemi';
-      actionStr = 'Log';
+    if (drawerSearch.trim()) {
+      const q = drawerSearch.toLowerCase();
+      const userName = (tx.users?.full_name || '').toLowerCase();
+      const desc = (tx.description || '').toLowerCase();
+      const room = (tx.users?.room_number || '').toLowerCase();
+      return userName.includes(q) || desc.includes(q) || room.includes(q);
     }
-
-    return {
-      id: tx.id,
-      type: uiType,
-      subject: subject + (tx.users?.room_number && !isBagis && !isGider && !isKesinti ? ` (${tx.users.room_number})` : ''),
-      badge: badge,
-      time: dateStr,
-      amount: (uiType === 'topup' || uiType === 'bagis' ? '+' : uiType === 'system' ? '' : '-') + tx.amount,
-      actionStr: actionStr,
-      desc: tx.description?.replace(/\[.*?\]\s*/, '') || '', // remove tags
-      user: tx.admin_id === adminUser?.id ? adminUser?.full_name : (tx.admin_id ? 'Admin' : (uiType === 'income' ? 'Sistem' : tx.users?.full_name))
-    };
-  });
-
-  const filteredTransactions = parsedTransactions.filter(tx => {
-    if (tx.type === 'system') return false; // Hide password logs from cash flow
-    const searchLow = searchTerm.toLowerCase();
-    const matchesSearch = tx.subject.toLowerCase().includes(searchLow) || 
-                          tx.desc.toLowerCase().includes(searchLow);
-    const matchesFilter = filterType === 'all' || tx.type === filterType;
-    return matchesSearch && matchesFilter;
+    return true;
   });
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-900 font-sans text-slate-900 dark:text-slate-100 min-h-screen flex flex-col antialiased">
-      <header className="fixed top-0 inset-x-0 z-50 bg-white dark:bg-[#07090e]/90 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.5)] pt-safe">
-        <div className="h-20 px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <img alt="logo" className="h-8 w-auto object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-AT7oTa3IgYWL3P6Dz1pN0tSoNV7ph0MsQm-je--5MzhcNx99qjS9vDN-01JaSpf7ZXmefJWBfv0O5bdb4LL58L8QgIqHxNlmcncK9eQ5MlFfgkRfV_bqs2vm4PB74mlFgv7A_c_fZuzFG6AoeTkPM4l9EcCHVpYt9_ThuQiTEt2ewGdRQdAHSFOfamuNhB7Q2SzCJItISBTDeDe1PoZxVejrZM11VFuFHQuB8zl6T__Gr44Q7t_VV08ypb99WOnifFo" />
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-headline-sm text-headline-sm text-[#C5A059] uppercase tracking-wider truncate">AD YURDU ADMİN</span>
-                <span className="px-1.5 py-0.5 rounded bg-[#C5A059]/10 text-[#C5A059] text-[9px] font-bold tracking-widest uppercase">PRO</span>
-              </div>
-              <span className="font-label-sm text-label-sm text-slate-500 dark:text-slate-400 tracking-tight truncate">FİNANS VE KASA YÖNETİMİ</span>
+    <div className="bg-[#F8FAFC] dark:bg-[#07090e] font-sans text-slate-800 dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-300">
+      <AdminHeader title="KASA & FİNANS" subtitle="Bakiye Yükleme, Gelir-Gider & Kasa Hareketleri" />
+
+      {/* Toast Bildirimi */}
+      {toastMessage && (
+        <div className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-bounce ${
+          toastMessage.isError ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
+        }`}>
+          <span className="material-symbols-outlined text-[18px]">
+            {toastMessage.isError ? 'error' : 'check_circle'}
+          </span>
+          <span>{toastMessage.text}</span>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
+        {/* Kasa Finansal Özet Kartları */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {/* Net Kasa / Ciro */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
+              Net Kasa
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-emerald-500">
+              {netKasa.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+              Yüklenen - Giderler
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button className="w-11 h-11 rounded-full flex items-center justify-center text-slate-900 dark:text-slate-400 hover:text-[#C5A059] transition-colors relative">
-              <span className="material-symbols-outlined text-[22px]">notifications</span>
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#07090e]"></span>
-            </button>
-            <button onClick={() => window.location.href = '/profil'} className="w-8 h-8 rounded-full bg-[#C5A059] flex items-center justify-center shadow-[0_0_12px_rgba(197,160,89,0.35)] active:scale-95 transition-transform" title="Normal Hesaba Dön">
-              <span className="material-symbols-outlined text-white text-[18px]">person</span>
-            </button>
+
+          {/* Bugün Yüklenen */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
+              Bugün Yüklenen
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-[#C5A059]">
+              +{bugunYuklenen.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+              Bugünkü Kasa Girişi
+            </div>
+          </div>
+
+          {/* Toplam Giderler */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
+              Toplam Giderler
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-red-500">
+              -{toplamGider.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+              Harcama & İadeler
+            </div>
+          </div>
+
+          {/* Dolaşımdaki Bakiye */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
+              Talebe Bakiyesi
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-blue-500">
+              {circulatingStudentBalance.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+              Talebe Cüzdanları
+            </div>
           </div>
         </div>
-      </header>
 
-      <main className="flex flex-col relative w-full px-5 pt-[calc(env(safe-area-inset-top,12px)+6rem)] pb-28 min-h-screen">
-        <div className="flex flex-col w-full gap-5">
-          {/* Page Header & Live Status */}
-          <div className="flex flex-col gap-1 pt-1">
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border shadow-sm bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-                <span className="w-2 h-2 rounded-full animate-pulse bg-green-600 dark:bg-green-500"></span>
-                <span className="text-[10px] uppercase tracking-wider font-bold text-green-700 dark:text-green-400">Canlı Kasa Aktif</span>
-              </div>
-              <span className="text-[10px] flex items-center gap-1 font-medium text-slate-500 dark:text-slate-400">
-                <span className="material-symbols-outlined text-[14px] text-amber-600 dark:text-amber-500">sync</span>
-                Oto-Güncelleme: Açık
-              </span>
-            </div>
-            <div className="flex flex-col mt-1">
-              <h1 className="text-[19px] tracking-tight font-extrabold text-slate-900 dark:text-white">Çamaşırhane Kasa & Finans</h1>
-              <p className="text-[12px] leading-snug mt-1 text-slate-600 dark:text-slate-400">
-                Çamaşır gelirleri, dış bağışlar, gider kayıtları ve operasyonel kasa hareketleri
-              </p>
-            </div>
+        {/* Ana İşlem Bölümü: Hızlı Bakiye Yükle vs Gider Ekle */}
+        <div className="bg-white dark:bg-[#0e1422] rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm space-y-5">
+          {/* Sekme Seçici */}
+          <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/5 max-w-md">
+            <button
+              onClick={() => setActiveTab('topup')}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                activeTab === 'topup'
+                  ? 'bg-gradient-to-r from-[#D4AF37] to-[#C5A059] text-slate-950 shadow-md font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">add_card</span>
+              <span>Hızlı Bakiye Yükle</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('expense')}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                activeTab === 'expense'
+                  ? 'bg-red-600 text-white shadow-md font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">payments</span>
+              <span>Kasa Gideri Ekle</span>
+            </button>
           </div>
 
-          {/* Top Metric Cards */}
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-            <div className="flex flex-col justify-between p-3 rounded-xl border shadow-sm bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:shadow-md transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-tight leading-none text-slate-500 dark:text-slate-400">Günlük Yüklenen</span>
-                <div className="w-6 h-6 rounded-full flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                  <span className="material-symbols-outlined text-[14px]">add_circle</span>
+          {/* TAB 1: HIZLI BAKİYE YÜKLEME FORMU */}
+          {activeTab === 'topup' && (
+            <form onSubmit={handleTopupSubmit} className="space-y-4">
+              {/* Talebe Seçimi */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Talebe Seçin <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+                    person_search
+                  </span>
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Talebe adı veya oda no yazarak süzün..."
+                    className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#C5A059]"
+                  />
                 </div>
-              </div>
-              <div className="mt-2">
-                <span className="text-[16px] font-extrabold block leading-tight text-amber-700 dark:text-amber-400">{gunlukYuklenen.toLocaleString('tr-TR')} AD</span>
-                <span className="text-[10px] mt-0.5 block font-medium text-slate-400 dark:text-slate-500">Nakit Tahsilat</span>
-              </div>
-            </div>
 
-            <div className="flex flex-col justify-between p-3 rounded-xl border shadow-sm relative overflow-hidden transition-all hover:shadow-md bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-tight leading-none text-amber-600 dark:text-amber-500">Net Kasa</span>
-                <div className="w-6 h-6 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-500">
-                  <span className="material-symbols-outlined text-[14px]">account_balance_wallet</span>
-                </div>
-              </div>
-              <div className="mt-2">
-                <span className="text-[16px] font-extrabold block leading-tight text-slate-900 dark:text-white">{netKasa.toLocaleString('tr-TR')} AD</span>
-                <span className="text-[10px] mt-0.5 block font-medium text-slate-500 dark:text-slate-400">Mevcut Fon</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between p-3 rounded-xl border shadow-sm bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:shadow-md transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-tight leading-none text-slate-500 dark:text-slate-400">Bugün Yıkama</span>
-                <div className="w-6 h-6 rounded-full flex items-center justify-center bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                  <span className="material-symbols-outlined text-[14px]">local_laundry_service</span>
-                </div>
-              </div>
-              <div className="mt-2">
-                <span className="text-[16px] font-extrabold block leading-tight text-blue-600 dark:text-blue-400">{bugunYikamaSayisi}</span>
-                <span className="text-[10px] mt-0.5 block font-medium text-slate-400 dark:text-slate-500">İşlem</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between p-3 rounded-xl border shadow-sm bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:shadow-md transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-tight leading-none text-slate-500 dark:text-slate-400">Gider & İade</span>
-                <div className="w-6 h-6 rounded-full flex items-center justify-center bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400">
-                  <span className="material-symbols-outlined text-[14px]">trending_down</span>
-                </div>
-              </div>
-              <div className="mt-2">
-                <span className="text-[16px] font-extrabold block leading-tight text-red-600 dark:text-red-400">{giderVeIade.toLocaleString('tr-TR')} AD</span>
-                <span className="text-[10px] mt-0.5 block font-medium text-slate-400 dark:text-slate-500">Sarf & İptal</span>
-              </div>
-            </div>
-          </section>
-
-          {/* Quick Action Section */}
-          <section className="flex flex-col p-4 rounded-xl border shadow-sm gap-3 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-500">
-                  <span className="material-symbols-outlined text-[17px]">account_balance</span>
-                </div>
-                <h2 className="text-[14px] font-bold text-slate-900 dark:text-white">Hızlı Kasa & Bakiye İşlemi</h2>
-              </div>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold border bg-slate-50 dark:bg-slate-900 text-amber-700 dark:text-amber-500 border-amber-200 dark:border-amber-800">Admin Paneli</span>
-            </div>
-
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-lg border bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-700">
-              <button onClick={() => handleTabChange('topup')} className={`py-2 px-1 text-center rounded-md text-[10px] transition-all font-bold leading-tight ${activeTab === 'topup' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>+ Bakiye Yükle</button>
-              <button onClick={() => handleTabChange('deduct')} className={`py-2 px-1 text-center rounded-md text-[10px] transition-all font-bold leading-tight ${activeTab === 'deduct' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>- Bakiye Düş</button>
-              <button onClick={() => handleTabChange('bagis')} className={`py-2 px-1 text-center rounded-md text-[10px] transition-all font-bold leading-tight ${activeTab === 'bagis' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>+ Kasa / Bağış</button>
-              <button onClick={() => handleTabChange('gider')} className={`py-2 px-1 text-center rounded-md text-[10px] transition-all font-bold leading-tight ${activeTab === 'gider' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800'}`}>- Gider / Masraf</button>
-            </div>
-
-            <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">{tabInfo.title}</label>
-                  {(activeTab === 'topup' || activeTab === 'deduct') && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">Öğrenci Bakiyesi Aktif</span>
+                {/* Talebe Listesi / Dropdown */}
+                <div className="mt-2 max-h-44 overflow-y-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#07090e] p-1.5 space-y-1">
+                  {filteredUsers.length === 0 ? (
+                    <div className="p-3 text-center text-xs text-slate-400">
+                      Talebe bulunamadı.
+                    </div>
+                  ) : (
+                    filteredUsers.slice(0, 15).map(u => (
+                      <div
+                        key={u.id}
+                        onClick={() => {
+                          setSelectedUserId(u.id);
+                          setUserSearch(`${u.full_name} (${u.room_number || 'Oda yok'})`);
+                        }}
+                        className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer text-xs transition-all ${
+                          selectedUserId === u.id
+                            ? 'bg-[#C5A059]/20 border border-[#C5A059] text-[#C5A059] font-bold'
+                            : 'hover:bg-slate-200 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[16px] text-slate-400">person</span>
+                          <span className="font-bold">{u.full_name}</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 rounded">
+                            {u.room_number || '-'}
+                          </span>
+                        </div>
+                        <span className="font-extrabold text-[#C5A059]">
+                          {u.balance || 0} AD Coin
+                        </span>
+                      </div>
+                    ))
                   )}
                 </div>
-                
-                {(activeTab === 'topup' || activeTab === 'deduct') ? (
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[18px] text-slate-400">person_search</span>
-                    <select 
-                      value={selectedUserId}
-                      onChange={e => setSelectedUserId(e.target.value)}
-                      className="w-full pl-10 pr-3 py-2.5 rounded-lg border text-[13px] focus:outline-none transition-colors bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white appearance-none"
-                    >
-                      <option value="">Kullanıcı Seçin...</option>
-                      {users.map(u => (
-                        <option key={u.id} value={u.id}>{u.full_name} {u.room_number ? `(${u.room_number})` : ''} - Mevcut: {u.balance} AD</option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="relative flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-[18px] text-slate-400">edit_note</span>
-                    <input 
-                      type="text" 
-                      value={activeTab === 'gider' ? expenseName : donorName}
-                      onChange={e => activeTab === 'gider' ? setExpenseName(e.target.value) : setDonorName(e.target.value)}
-                      className="w-full pl-10 pr-3 py-2.5 rounded-lg border text-[13px] focus:outline-none transition-colors bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white" 
-                      placeholder={tabInfo.placeholder} 
+              </div>
+
+              {/* Miktar Seçimi (100, 200, Özel Miktar) */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Yüklenecek AD Coin Miktarı <span className="text-red-500">*</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAmountType('100')}
+                    className={`py-3 rounded-2xl text-xs font-black transition-all active:scale-95 ${
+                      amountType === '100'
+                        ? 'bg-[#C5A059] text-slate-950 shadow-md'
+                        : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#C5A059]'
+                    }`}
+                  >
+                    +100 Coin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAmountType('200')}
+                    className={`py-3 rounded-2xl text-xs font-black transition-all active:scale-95 ${
+                      amountType === '200'
+                        ? 'bg-[#C5A059] text-slate-950 shadow-md'
+                        : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#C5A059]'
+                    }`}
+                  >
+                    +200 Coin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAmountType('custom')}
+                    className={`py-3 rounded-2xl text-xs font-black transition-all active:scale-95 ${
+                      amountType === 'custom'
+                        ? 'bg-[#C5A059] text-slate-950 shadow-md'
+                        : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#C5A059]'
+                    }`}
+                  >
+                    Özel Miktar
+                  </button>
+                </div>
+
+                {/* Özel Miktar Girişi */}
+                {amountType === 'custom' && (
+                  <div className="mt-2">
+                    <input
+                      type="number"
+                      min="1"
+                      value={customAmount}
+                      onChange={(e) => setCustomAmount(e.target.value)}
+                      placeholder="Miktar girin (Örn: 50, 500)..."
+                      className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#C5A059]"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">İşlem Tutarı (AD Coin)</label>
-                <div className="grid grid-cols-4 gap-1.5 mb-1.5">
-                  <button type="button" onClick={() => setAmount('50')} className={`py-1.5 rounded-md border text-[11px] font-semibold transition-all ${amount === '50' ? 'bg-amber-600 text-white border-amber-600 dark:bg-amber-500 dark:text-slate-900' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'}`}>{tabInfo.sign}50 AD</button>
-                  <button type="button" onClick={() => setAmount('100')} className={`py-1.5 rounded-md border text-[11px] font-semibold transition-all ${amount === '100' ? 'bg-amber-600 text-white border-amber-600 dark:bg-amber-500 dark:text-slate-900' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'}`}>{tabInfo.sign}100 AD</button>
-                  <button type="button" onClick={() => setAmount('200')} className={`py-1.5 rounded-md border text-[11px] font-semibold transition-all ${amount === '200' ? 'bg-amber-600 text-white border-amber-600 dark:bg-amber-500 dark:text-slate-900' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'}`}>{tabInfo.sign}200 AD</button>
-                  <button type="button" onClick={() => setAmount('500')} className={`py-1.5 rounded-md border text-[11px] font-semibold transition-all ${amount === '500' ? 'bg-amber-600 text-white border-amber-600 dark:bg-amber-500 dark:text-slate-900' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'}`}>{tabInfo.sign}500 AD</button>
-                </div>
-                <div className="relative flex items-center">
-                  <span className="material-symbols-outlined absolute left-3 text-[18px] text-amber-600 dark:text-amber-500">paid</span>
-                  <input type="number" min="1" value={amount} onChange={e => setAmount(e.target.value)} className="w-full pl-10 pr-20 py-2.5 rounded-lg border text-[17px] font-extrabold focus:outline-none transition-colors bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white" placeholder="Örn: 350" />
-                  <span className="absolute right-3 text-[11px] font-bold text-amber-700 dark:text-amber-500">AD Coin</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">İşlem Gerekçesi / Açıklama Notu</label>
-                <div className="relative flex items-center">
-                  <span className="material-symbols-outlined absolute left-3 text-[18px] text-slate-400">edit_note</span>
-                  <input type="text" value={description} onChange={e => setDescription(e.target.value)} className="w-full pl-10 pr-3 py-2.5 rounded-lg border text-[13px] focus:outline-none transition-colors bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white" placeholder="Örn: Nakit tahsilat, Hatalı yükleme düzeltmesi, Deterjan alımı vb." />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between px-3 py-2 rounded-lg border bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 mt-1">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-500">verified_user</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Kayıt Yapan Görevli:</span>
-                </div>
-                <span className="text-[11px] font-bold text-slate-900 dark:text-white">{adminUser ? adminUser.full_name : 'Yükleniyor...'}</span>
-              </div>
-
-              <button type="submit" disabled={loading} className={`w-full py-3 rounded-lg text-[14px] font-bold flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99] ${tabInfo.btnColor} ${tabInfo.btnTextColor} ${loading ? 'opacity-50' : ''}`}>
-                <span className="material-symbols-outlined text-[18px]">toll</span>
-                <span>{tabInfo.btnText}</span>
-              </button>
-
-              <div className="flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold text-amber-700 dark:text-amber-500 mt-1">
-                <span className="material-symbols-outlined text-[14px]">bolt</span>
-                <span>⚡ İşlem anında kasaya işlenir ve loglanır</span>
+              {/* Yükleme Butonu */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !selectedUserId}
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#C5A059] hover:from-[#c29d2b] hover:to-[#b08b3a] disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm tracking-wider uppercase shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                      <span>Bakiye Yükleniyor...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                      <span>
+                        + {amountType === 'custom' ? (customAmount || 0) : amountType} AD COIN YÜKLE
+                      </span>
+                    </>
+                  )}
+                </button>
               </div>
             </form>
-          </section>
+          )}
 
-          {/* Search & Filter Bar */}
-          <section className="flex flex-col gap-2 mt-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[14px] font-bold text-slate-900 dark:text-white">Kasa Hareketleri Logu</h2>
-              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Son İşlemler</span>
-            </div>
+          {/* TAB 2: GİDER KAYDI FORMU (Neden ve Hesap zorunlu) */}
+          {activeTab === 'expense' && (
+            <form onSubmit={handleExpenseSubmit} className="space-y-4">
+              {/* Tutar */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Gider Tutarı (AD Coin Karşılığı / TL) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={expenseAmount}
+                  onChange={(e) => setExpenseAmount(e.target.value)}
+                  placeholder="Gider tutarını girin (Örn: 250)..."
+                  required
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-red-500"
+                />
+              </div>
 
-            <div className="relative flex items-center">
-              <span className="material-symbols-outlined absolute left-3 text-[18px] text-slate-400">search</span>
-              <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-lg border text-[12px] focus:outline-none transition-colors shadow-sm bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white" placeholder="Öğrenci, açıklama, görevli veya makbuz ara..." />
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar">
-              <button onClick={() => setFilterType('all')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'all' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Tümü ({filteredTransactions.length})</button>
-              <button onClick={() => setFilterType('topup')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'topup' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Bakiye Yükleme</button>
-              <button onClick={() => setFilterType('deduct')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'deduct' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Bakiye Kesinti</button>
-              <button onClick={() => setFilterType('income')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'income' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Yıkama Geliri</button>
-              <button onClick={() => setFilterType('bagis')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'bagis' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Dış Bağış</button>
-              <button onClick={() => setFilterType('gider')} className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm transition-colors ${filterType === 'gider' ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-900' : 'bg-white border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 hover:bg-slate-50'}`}>Gider</button>
-            </div>
-          </section>
-
-          {/* Transaction Log List */}
-          <div className="flex flex-col gap-2.5">
-            {loading && filteredTransactions.length === 0 ? (
-              <div className="text-center text-slate-500 p-4 text-[12px]">Yükleniyor...</div>
-            ) : filteredTransactions.length === 0 ? (
-              <div className="text-center text-slate-500 p-4 text-[12px]">Sonuç bulunamadı.</div>
-            ) : filteredTransactions.map(tx => (
-              <article key={tx.id} className="flex flex-col p-3.5 rounded-xl border shadow-sm gap-2 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[14px] font-bold text-slate-900 dark:text-white">{tx.subject}</span>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${tx.type === 'topup' ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800' : tx.type === 'deduct' || tx.type === 'gider' ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800' : tx.type === 'income' ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800' : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800'}`}>
-                        {tx.badge}
-                      </span>
-                    </div>
-                    <span className="text-[10px] mt-0.5 text-slate-500 dark:text-slate-400">{tx.time}</span>
-                  </div>
-                  <div className="flex flex-col items-end shrink-0">
-                    <span className={`text-[17px] font-extrabold ${tx.type === 'topup' || tx.type === 'income' ? 'text-green-600 dark:text-green-400' : tx.type === 'bagis' ? 'text-amber-700 dark:text-amber-500' : 'text-red-600 dark:text-red-400'}`}>
-                      {tx.amount} AD
-                    </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">{tx.actionStr}</span>
-                  </div>
+              {/* Hangi Hesaptan Harcandı */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Hangi Hesaptan Harcama Yapıldı? <span className="text-red-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {['Nakit Kasa', 'Banka / Havale', 'Yurt Yönetim Fonu', 'Diğer'].map((acc) => (
+                    <button
+                      key={acc}
+                      type="button"
+                      onClick={() => setExpenseAccount(acc)}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+                        expenseAccount === acc
+                          ? 'bg-red-600 text-white shadow-md font-black'
+                          : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {acc}
+                    </button>
+                  ))}
                 </div>
-                <div className="px-2.5 py-1.5 rounded-lg border text-[12px] bg-slate-50 dark:bg-slate-900 border-slate-100 dark:border-slate-700/50 text-slate-700 dark:text-slate-300">
-                  {tx.desc}
-                </div>
-                <div className="flex items-center justify-between pt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`material-symbols-outlined text-[15px] ${tx.type === 'topup' ? 'text-amber-600 dark:text-amber-500' : tx.type === 'deduct' || tx.type === 'gider' ? 'text-red-600 dark:text-red-400' : tx.type === 'income' ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-500'}`}>
-                      {tx.type === 'topup' ? 'person' : tx.type === 'deduct' ? 'assignment_return' : tx.type === 'income' ? 'person' : tx.type === 'bagis' ? 'verified' : 'shopping_cart_checkout'}
-                    </span>
-                    <span>İşlemi Yapan: <strong className="text-slate-900 dark:text-white">{tx.user}</strong></span>
-                  </div>
-                </div>
-              </article>
-            ))}
+              </div>
+
+              {/* Gider Nedeni & Açıklaması */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Gider Nedeni / Harcama Açıklaması <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={expenseReason}
+                  onChange={(e) => setExpenseReason(e.target.value)}
+                  placeholder="Örn: 2 Koli Ariel Deterjan alımı, Çamaşır makinesi tahliye hortumu tamiri..."
+                  required
+                  className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              {/* Gideri Kaydet Butonu */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !expenseAmount || !expenseReason.trim()}
+                  className="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-lg shadow-red-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Gider Kaydediliyor...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[18px]">remove_circle</span>
+                      <span>- GİDERİ KASADAN DÜŞ VE KAYDET</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* Son İşlemler & Çekmece Butonu */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Son Kasa Hareketleri (Son 5)
+            </h3>
+            <button
+              onClick={() => setIsDrawerOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-[#C5A059]/30 text-[#C5A059] text-xs font-bold transition-all active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[16px]">history</span>
+              <span>Geçmiş İşlemler & Çekmece ({transactions.length})</span>
+            </button>
           </div>
+
+          {/* Son 5 İşlem Listesi */}
+          {transactions.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400 bg-white dark:bg-[#0e1422] rounded-2xl border border-slate-200 dark:border-white/10">
+              Henüz işlem kaydı bulunmuyor.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {transactions.slice(0, 5).map(tx => {
+                const isTopup = tx.type === 'topup_cash';
+                const isExpense = tx.description?.includes('[GİDER');
+                const isKesinti = tx.description?.includes('[KESINTI');
+
+                return (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isTopup
+                          ? 'bg-emerald-500/10 text-emerald-500'
+                          : isExpense
+                          ? 'bg-red-500/10 text-red-500'
+                          : 'bg-blue-500/10 text-blue-500'
+                      }`}>
+                        <span className="material-symbols-outlined text-[20px]">
+                          {isTopup ? 'add' : isExpense ? 'payments' : 'local_laundry_service'}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {tx.users?.full_name || 'Kasa / Sistem'}
+                          </span>
+                          {tx.users?.room_number && (
+                            <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-white/5 px-1 py-0.5 rounded">
+                              {tx.users.room_number}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          {tx.description || 'İşlem'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className={`text-xs font-black ${
+                          isTopup ? 'text-emerald-500' : 'text-red-500'
+                        }`}>
+                          {isTopup ? `+${tx.amount}` : `-${tx.amount}`} AD Coin
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {new Date(tx.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+
+                      {/* Hatalı İşlemi Sil Butonu */}
+                      <button
+                        onClick={() => handleDeleteTransaction(tx)}
+                        title="Hatalı İşlemi Sil & Bakiyeyi Düzelt"
+                        className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-red-500/10 hover:text-red-500 text-slate-400 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-md">
-        <div className="grid grid-cols-4 items-center h-16 px-2 max-w-lg mx-auto">
-          <a href="/admin/laundry" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
-            <span className="text-[10px] uppercase tracking-wide">Siparişler</span>
-          </a>
-          <a href="/admin/balance" className="flex flex-col items-center justify-center gap-1 py-1 text-amber-600 dark:text-amber-500 font-bold transition-colors">
-            <span className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance_wallet</span>
-            <span className="text-[10px] uppercase tracking-wide font-bold">Kasa & Finans</span>
-          </a>
-          <a href="/admin/support" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]">support_agent</span>
-            <span className="text-[10px] uppercase tracking-wide">Destek</span>
-          </a>
-          <a href="/admin/students" className="flex flex-col items-center justify-center gap-1 py-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-900 dark:hover:text-white">
-            <span className="material-symbols-outlined text-[22px]">groups</span>
-            <span className="text-[10px] uppercase tracking-wide">Talebeler</span>
-          </a>
+      {/* GEÇMİŞ İŞLEMLER ÇEKMECESİ (DRAWER / SLIDE-OVER) */}
+      {isDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg bg-white dark:bg-[#0b101b] border-l border-slate-200 dark:border-white/10 h-full flex flex-col shadow-2xl">
+            {/* Çekmece Üst Başlık */}
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#C5A059] text-[22px]">history</span>
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                  Tüm Kasa & Finans Geçmişi
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsDrawerOpen(false)}
+                className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center text-xs"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Çekmece Filtre ve Arama */}
+            <div className="p-4 border-b border-slate-200 dark:border-white/10 space-y-3 bg-slate-50 dark:bg-white/5">
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={drawerSearch}
+                  onChange={(e) => setDrawerSearch(e.target.value)}
+                  placeholder="Talebe adı, oda veya açıklama ara..."
+                  className="w-full pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-[#07090e] border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#C5A059]"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setDrawerFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    drawerFilter === 'all'
+                      ? 'bg-[#C5A059] text-slate-950 font-black'
+                      : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5'
+                  }`}
+                >
+                  Tümü ({transactions.length})
+                </button>
+                <button
+                  onClick={() => setDrawerFilter('topup')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    drawerFilter === 'topup'
+                      ? 'bg-emerald-600 text-white font-black'
+                      : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5'
+                  }`}
+                >
+                  Yüklemeler (Gelir)
+                </button>
+                <button
+                  onClick={() => setDrawerFilter('expense')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    drawerFilter === 'expense'
+                      ? 'bg-red-600 text-white font-black'
+                      : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5'
+                  }`}
+                >
+                  Giderler
+                </button>
+              </div>
+            </div>
+
+            {/* Çekmece Kayıt Listesi */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {filteredDrawerTransactions.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  Aramanıza uygun işlem bulunamadı.
+                </div>
+              ) : (
+                filteredDrawerTransactions.map(tx => {
+                  const isTopup = tx.type === 'topup_cash';
+                  const isExpense = tx.description?.includes('[GİDER');
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ${
+                          isTopup ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'
+                        }`}>
+                          <span className="material-symbols-outlined text-[18px]">
+                            {isTopup ? 'add' : 'payments'}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {tx.users?.full_name || 'Kasa / Sistem'}
+                            </span>
+                            {tx.users?.room_number && (
+                              <span className="text-[9px] text-slate-400 bg-slate-200 dark:bg-white/10 px-1 rounded">
+                                {tx.users.room_number}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                            {tx.description}
+                          </div>
+                          <div className="text-[9px] text-slate-500">
+                            {new Date(tx.created_at).toLocaleString('tr-TR')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className={`text-xs font-black ${isTopup ? 'text-emerald-500' : 'text-red-500'}`}>
+                          {isTopup ? `+${tx.amount}` : `-${tx.amount}`}
+                        </div>
+
+                        {/* Sil Butonu */}
+                        <button
+                          onClick={() => handleDeleteTransaction(tx)}
+                          title="Hatalı İşlemi Sil"
+                          className="w-7 h-7 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white flex items-center justify-center transition-all active:scale-95"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Çekmece Alt Bilgi */}
+            <div className="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#07090e] flex items-center justify-between text-xs">
+              <span className="text-slate-400">Toplam {filteredDrawerTransactions.length} kayıt</span>
+              <button
+                onClick={() => setIsDrawerOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#C5A059] text-slate-950 font-bold active:scale-95"
+              >
+                Kapat
+              </button>
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
+import { LanguageProvider } from './context/LanguageContext'
 import Dashboard from './Dashboard'
 import Laundry from './pages/Laundry'
 import LaundryStep1 from './pages/LaundryStep1'
@@ -10,10 +11,14 @@ import Orders from './pages/Orders'
 import Services from './pages/Services'
 import AnnouncementsPage from './pages/AnnouncementsPage'
 import Profile from './pages/Profile'
+import AdminDashboard from './pages/AdminDashboard'
 import AdminLaundryOrders from './pages/AdminLaundryOrders'
 import AdminBalanceManagement from './pages/AdminBalanceManagement'
 import AdminSupportTickets from './pages/AdminSupportTickets'
 import AdminStudents from './pages/AdminStudents'
+import AdminLostLaundry from './pages/AdminLostLaundry'
+import LostLaundry from './pages/LostLaundry'
+import UserGuide from './pages/UserGuide'
 import Login from './pages/Login'
 import ComingSoon from './pages/ComingSoon'
 import Transactions from './pages/Transactions'
@@ -39,12 +44,16 @@ function AnimatedRoutes() {
         <Route path="/laundry/step4" element={<LaundryStep4 />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/lost-laundry" element={<LostLaundry />} />
+        <Route path="/user-guide" element={<UserGuide />} />
         <Route path="/duyurular" element={<AnnouncementsPage />} />
         <Route path="/profil" element={<Profile />} />
+        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/laundry" element={<AdminLaundryOrders />} />
         <Route path="/admin/balance" element={<AdminBalanceManagement />} />
         <Route path="/admin/support" element={<AdminSupportTickets />} />
         <Route path="/admin/students" element={<AdminStudents />} />
+        <Route path="/admin/lost-laundry" element={<AdminLostLaundry />} />
         <Route path="/coming-soon" element={<ComingSoon />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/force-password" element={<ForceChangePassword />} />
@@ -60,11 +69,13 @@ function AnimatedRoutes() {
 
 function App() {
   return (
-    <Router>
-      <VersionWatcher />
-      <AnimatedRoutes />
-    </Router>
+    <LanguageProvider>
+      <Router>
+        <VersionWatcher />
+        <AnimatedRoutes />
+      </Router>
+    </LanguageProvider>
   )
 }
 
-export default App
+export default App;

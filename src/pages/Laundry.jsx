@@ -6,10 +6,26 @@ import { supabase } from '../supabase';
 
 const Laundry = () => {
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
   const [activeOrders, setActiveOrders] = useState([]);
   const [pastOrders, setPastOrders] = useState([]);
   const [busyStationCount, setBusyStationCount] = useState(0);
   const navigate = useNavigate();
+
+  const handleStartOrder = () => {
+    const hasSeenGuide = localStorage.getItem('ad_laundry_guide_seen');
+    if (!hasSeenGuide) {
+      setShowGuideModal(true);
+    } else {
+      navigate('/laundry/step1');
+    }
+  };
+
+  const proceedFromGuide = () => {
+    localStorage.setItem('ad_laundry_guide_seen', 'true');
+    setShowGuideModal(false);
+    navigate('/laundry/step1');
+  };
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -46,8 +62,8 @@ const Laundry = () => {
       <Header title="Çamaşırhane" showUserName={false} />
 
       {/* Main Scrollable Body */}
-      <main className="flex flex-col relative w-full pt-16 pb-28 min-h-screen">
-        <div className="flex flex-col w-full px-5 py-3 space-y-4">
+      <main className="flex flex-col relative w-full page-container px-4 max-w-lg mx-auto min-h-screen">
+        <div className="flex flex-col w-full py-2 space-y-4">
           
           {/* Konum & Canlı İstasyon Durum Özeti Bandı */}
           <div className="flex items-center justify-between bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 p-3.5 rounded-2xl shadow-sm transition-colors">
@@ -164,7 +180,7 @@ const Laundry = () => {
                 <span className="text-[13px] font-bold text-[#92400e] dark:text-[#C5A059]">15 AD Coin'den başlayanlarla</span>
               </div>
               
-              <button onClick={() => navigate('/laundry/step1')} className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#D4AF37] via-[#C5A059] to-[#b38e45] text-white py-3.5 px-4 rounded-xl font-bold text-[14px] shadow-[0_4px_14px_rgba(197,160,89,0.35)] active:scale-95 hover:opacity-95 transition-all">
+              <button onClick={handleStartOrder} className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#D4AF37] via-[#C5A059] to-[#b38e45] text-white py-3.5 px-4 rounded-xl font-bold text-[14px] shadow-[0_4px_14px_rgba(197,160,89,0.35)] active:scale-95 hover:opacity-95 transition-all">
                 <span>Sepet Bırak & Sıra Al</span>
                 <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
               </button>
@@ -200,6 +216,70 @@ const Laundry = () => {
             </div>
           </div>
         </div>
+
+        {/* Yeni Başlayanlar İçin Sipariş Kılavuzu Modalı */}
+        {showGuideModal && (
+          <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-[#0f1523] rounded-3xl border border-slate-200 dark:border-white/10 p-5 max-w-sm w-full shadow-2xl flex flex-col gap-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/5">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#C5A059]/10 text-[#C5A059] flex items-center justify-center font-bold">
+                    <span className="material-symbols-outlined text-[20px]">info</span>
+                  </span>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">Çamaşır Sırası Nasıl Alınır?</h3>
+                </div>
+                <button onClick={() => setShowGuideModal(false)} className="text-slate-400 hover:text-slate-600">
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3 py-1 text-xs">
+                <div className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#C5A059] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    <strong>Sepetinizi Bırakın:</strong> Kirli çamaşır sepetinizi çamaşırhane odasındaki numaralı raflardan boş olan birine bırakın.
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#C5A059] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    <strong>Raf Numarasını Seçin:</strong> Uygulamadan sepetinizi bıraktığınız raf/istasyon numarasını seçin.
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#C5A059] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    <strong>Yıkama Modunu Belirleyin:</strong> Günlük, beyazlar veya renkliler modunu seçin.
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#C5A059] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">4</span>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    <strong>Yumuşatıcı & Ekstralar:</strong> İsteğe bağlı yumuşatıcı veya bakım tercihinizi ekleyin.
+                  </p>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#C5A059] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">5</span>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    <strong>Onaylayıp Bitirin:</strong> Siparişi onaylayın, çamaşırınız yıkanıp bitince telefonunuza anında bildirim gelsin!
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={proceedFromGuide}
+                className="w-full py-3 rounded-xl bg-[#C5A059] hover:bg-[#b8934a] text-white font-bold text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span>Anladım, Sepet Bırakmaya Başla</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Geçmiş Modal */}
         <div className={`fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end transition-opacity duration-300 ${isHistoryModalOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`} onClick={() => setIsHistoryModalOpen(false)}>
