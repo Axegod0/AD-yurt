@@ -42,7 +42,7 @@
       // Canlı sürüm ve arayüz zorunlu yenileme kontrolü (Pre-boot)
       (function() {
         // Eski sürüm kalıntısı varsa temizle ve anında yenile
-        var appUIVersion = 'v3.3.0_multilang_admin_refresh';
+        var appUIVersion = 'v3.4.0_kill_all_old_caches';
         var currentUIVersion = localStorage.getItem('ad_yurt_ui_version');
         if (currentUIVersion !== appUIVersion) {
           localStorage.setItem('ad_yurt_ui_version', appUIVersion);
