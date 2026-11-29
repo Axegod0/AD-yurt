@@ -104,8 +104,11 @@ const AdminSupportTickets = () => {
   const openCount = tickets.filter(t => t.status === 'open').length;
   const inProgressCount = tickets.filter(t => t.status === 'in_progress').length;
   const resolvedCount = tickets.filter(t => t.status === 'resolved').length;
+  const activeCount = openCount + inProgressCount;
 
   const filteredTickets = tickets.filter(t => {
+    // Çözülen sorunlar sadece "Çözülen" kısmında olsun, "Tümü" kısmında gösterilmesin
+    if (activeFilter === 'all' && t.status === 'resolved') return false;
     if (activeFilter === 'open' && t.status !== 'open') return false;
     if (activeFilter === 'in_progress' && t.status !== 'in_progress') return false;
     if (activeFilter === 'resolved' && t.status !== 'resolved') return false;
@@ -164,7 +167,7 @@ const AdminSupportTickets = () => {
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              Tümü ({tickets.length})
+              Tümü ({activeCount})
             </button>
             <button
               onClick={() => setActiveFilter('open')}

@@ -308,8 +308,8 @@ const AdminDashboard = () => {
                   className="flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-[#C5A059]/10 text-[#C5A059] flex items-center justify-center font-black text-xs shrink-0">
-                      #{idx + 1}
+                    <div className="w-8 h-8 rounded-xl bg-[#C5A059]/10 text-[#C5A059] flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[18px]">local_laundry_service</span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">

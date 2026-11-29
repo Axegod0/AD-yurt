@@ -367,28 +367,20 @@ const AdminLaundryOrders = () => {
                     }`}
                   />
 
-                  {/* Üst Satır: Sıra No, Talebe Adı & Oda, Tutar */}
+                  {/* Üst Satır: Talebe Adı & Oda, Durum & Tutar */}
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {/* Sıra Numarası Rozeti */}
-                      <div className="flex flex-col items-center justify-center w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 shrink-0">
-                        <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-tighter">SIRA</span>
-                        <span className="text-sm font-black text-[#C5A059]">#{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
+                          {order.users?.full_name || 'İsimsiz Talebe'}
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-[#C5A059]/30 text-[#C5A059] text-[11px] font-bold shrink-0">
+                          Oda: {order.users?.room_number || '-'}
+                        </span>
                       </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
-                            {order.users?.full_name || 'İsimsiz Talebe'}
-                          </h4>
-                          <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-[#C5A059]/30 text-[#C5A059] text-[11px] font-bold">
-                            Oda: {order.users?.room_number || '-'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Veriliş: {formatWaitTime(order.created_at)}
-                        </p>
-                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Veriliş: {formatWaitTime(order.created_at)}
+                      </p>
                     </div>
 
                     {/* Durum Rozeti & Ücret */}
@@ -409,44 +401,50 @@ const AdminLaundryOrders = () => {
                     </div>
                   </div>
 
-                  {/* Orta Bilgi Izgarası: Sepet/Raf No, Yıkama Modu, Yumuşatıcı */}
-                  <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs mb-4">
+                  {/* Orta Bilgi Kartları: Taşmayacak Esnek & Alt Alta Düzen */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs mb-4">
                     {/* Sepet / Raf No */}
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
-                        Raf / Sepet No
-                      </span>
-                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
-                        <span className="material-symbols-outlined text-[16px] text-[#C5A059]">grid_view</span>
-                        {order.station || 'Belirtilmedi'}
-                      </span>
+                    <div className="flex items-center gap-2 flex-1 min-w-0 bg-white dark:bg-white/5 p-2 rounded-xl border border-slate-200/50 dark:border-white/5">
+                      <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-[#C5A059] flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[16px]">shelves</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-tight">Raf / Sepet</span>
+                        <span className="font-extrabold text-slate-900 dark:text-white block truncate">
+                          {order.station || 'Belirtilmedi'}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Yıkama Modu */}
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
-                        Yıkama Modu
-                      </span>
-                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
-                        <span className="material-symbols-outlined text-[16px] text-blue-500">cyclone</span>
-                        {order.mode || order.basket_type || 'Standart'}
-                      </span>
+                    <div className="flex items-center gap-2 flex-1 min-w-0 bg-white dark:bg-white/5 p-2 rounded-xl border border-slate-200/50 dark:border-white/5">
+                      <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[16px]">cyclone</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-tight">Yıkama Modu</span>
+                        <span className="font-extrabold text-slate-900 dark:text-white block truncate">
+                          {order.mode || order.basket_type || 'Standart'}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Yumuşatıcı Tercihi */}
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-tight">
-                        Yumuşatıcı
-                      </span>
-                      <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 mt-0.5 truncate">
-                        <span className="material-symbols-outlined text-[16px] text-pink-500">spa</span>
-                        {order.softener || order.detergent_type || 'Yok'}
-                      </span>
+                    {/* Yumuşatıcı */}
+                    <div className="flex items-center gap-2 flex-1 min-w-0 bg-white dark:bg-white/5 p-2 rounded-xl border border-slate-200/50 dark:border-white/5">
+                      <div className="w-7 h-7 rounded-lg bg-pink-500/15 text-pink-500 flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[16px]">spa</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-tight">Yumuşatıcı</span>
+                        <span className="font-extrabold text-slate-900 dark:text-white block truncate">
+                          {order.softener || order.detergent_type || 'Yok'}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Alt İşlem Butonları */}
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                     {/* İptal & İade Butonu */}
                     <button
                       onClick={() => openCancelModal(order)}

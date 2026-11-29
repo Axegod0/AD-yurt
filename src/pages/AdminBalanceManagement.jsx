@@ -6,6 +6,7 @@ const AdminBalanceManagement = () => {
   const [activeTab, setActiveTab] = useState('topup'); // 'topup' | 'expense'
   const [users, setUsers] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [claimedLostItems, setClaimedLostItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [adminUser, setAdminUser] = useState(null);
 
@@ -19,7 +20,7 @@ const AdminBalanceManagement = () => {
   // Expense Form State
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseReason, setExpenseReason] = useState('');
-  const [expenseAccount, setExpenseAccount] = useState('Nakit Kasa'); // 'Nakit Kasa', 'Banka / Havale', 'Yurt Yönetim Fonu', 'Diğer'
+  const [expenseAccount, setExpenseAccount] = useState('Nakit Kasa'); // 'Nakit Kasa', 'Banka / Havale', 'Muhasebeye Teslim', 'Diğer'
 
   // Drawer (Çekmece) State
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -71,6 +72,13 @@ const AdminBalanceManagement = () => {
         .order('created_at', { ascending: false });
 
       if (txData) setTransactions(txData);
+
+      // Fetch claimed lost items for penalty revenue
+      const { data: lostItemsData } = await supabase
+        .from('lost_laundry_items')
+        .select('penalty_fee, status')
+        .eq('status', 'claimed');
+      if (lostItemsData) setClaimedLostItems(lostItemsData);
     } catch (error) {
       console.error("Fetch error:", error);
     } finally {
@@ -252,6 +260,7 @@ const AdminBalanceManagement = () => {
   let toplamGelir = 0;
   let toplamGider = 0;
   let bugunYuklenen = 0;
+  let kayipEsyaGeliri = 0;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -259,6 +268,7 @@ const AdminBalanceManagement = () => {
   transactions.forEach(tx => {
     const isTopup = tx.type === 'topup_cash';
     const isExpense = tx.description?.includes('[GİDER');
+    const isLostItem = tx.type === 'lost_item_penalty' || tx.description?.toLowerCase().includes('kayıp') || tx.description?.toLowerCase().includes('ceza');
     const isToday = new Date(tx.created_at) >= today;
 
     if (isTopup) {
@@ -267,10 +277,20 @@ const AdminBalanceManagement = () => {
     } else if (isExpense) {
       toplamGider += tx.amount || 0;
     }
+
+    if (isLostItem) {
+      kayipEsyaGeliri += Math.abs(tx.amount || 0);
+    }
   });
 
+  // Eğer lost_laundry_items tablosunda tahsil edilmiş ceza toplamı daha yüksekse onu esas al
+  const claimedFromTable = claimedLostItems.reduce((acc, item) => acc + (Number(item.penalty_fee) || 25), 0);
+  if (claimedFromTable > kayipEsyaGeliri) {
+    kayipEsyaGeliri = claimedFromTable;
+  }
+
+  // Kasada olan güncel para = (Kasa Girişi / Yüklenenler) - Giderler (Muhasebeye Teslim Dahil)
   const netKasa = toplamGelir - toplamGider;
-  const circulatingStudentBalance = users.reduce((acc, u) => acc + (Number(u.balance) || 0), 0);
 
   // Filtrelenmiş Talebe Arama (Bakiye Yükleme Formu İçin)
   const filteredUsers = users.filter(u => {
@@ -285,9 +305,11 @@ const AdminBalanceManagement = () => {
   const filteredDrawerTransactions = transactions.filter(tx => {
     const isTopup = tx.type === 'topup_cash';
     const isExpense = tx.description?.includes('[GİDER');
+    const isLostItem = tx.type === 'lost_item_penalty' || tx.description?.toLowerCase().includes('kayıp') || tx.description?.toLowerCase().includes('ceza');
 
     if (drawerFilter === 'topup' && !isTopup) return false;
     if (drawerFilter === 'expense' && !isExpense) return false;
+    if (drawerFilter === 'lost' && !isLostItem) return false;
 
     if (drawerSearch.trim()) {
       const q = drawerSearch.toLowerCase();
@@ -316,57 +338,69 @@ const AdminBalanceManagement = () => {
       )}
 
       <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
-        {/* Kasa Finansal Özet Kartları */}
+        {/* Kasa Finansal Özet Kartları: Güncel Kasa, Toplam Gelir, Toplam Gider, Kayıp Eşya */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {/* Net Kasa / Ciro */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
-            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
-              Net Kasa
+          {/* 1. GÜNCEL KASA (Net Nakit) */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border-2 border-emerald-500/50 dark:border-emerald-500/30 shadow-sm relative overflow-hidden">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+                GÜNCEL KASA
+              </span>
+              <span className="material-symbols-outlined text-emerald-500 text-[18px]">account_balance_wallet</span>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-500">
-              {netKasa.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              {netKasa.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">TL / Coin</span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Yüklenen - Giderler
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+              Giderler düşürülmüş net kasa
             </div>
           </div>
 
-          {/* Bugün Yüklenen */}
+          {/* 2. Toplam Gelir (Yüklenen) */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
-            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
-              Bugün Yüklenen
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                TOPLAM GELİR
+              </span>
+              <span className="material-symbols-outlined text-[#C5A059] text-[18px]">trending_up</span>
             </div>
             <div className="text-xl sm:text-2xl font-black text-[#C5A059]">
-              +{bugunYuklenen.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+              +{toplamGelir.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Bugünkü Kasa Girişi
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+              Bugün: +{bugunYuklenen.toLocaleString('tr-TR')} Coin
             </div>
           </div>
 
-          {/* Toplam Giderler */}
+          {/* 3. Toplam Giderler */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
-            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
-              Toplam Giderler
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                TOPLAM GİDER
+              </span>
+              <span className="material-symbols-outlined text-red-500 text-[18px]">trending_down</span>
             </div>
             <div className="text-xl sm:text-2xl font-black text-red-500">
               -{toplamGider.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Harcama & İadeler
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+              Muhasebe teslimatı & harcama
             </div>
           </div>
 
-          {/* Dolaşımdaki Bakiye */}
+          {/* 4. Kayıp Eşya Gelirleri (YENİ PANEL) */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
-            <div className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">
-              Talebe Bakiyesi
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                KAYIP EŞYA GELİRİ
+              </span>
+              <span className="material-symbols-outlined text-pink-500 text-[18px]">checkroom</span>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-blue-500">
-              {circulatingStudentBalance.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            <div className="text-xl sm:text-2xl font-black text-pink-500">
+              +{kayipEsyaGeliri.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Talebe Cüzdanları
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+              Ceza & İade Tahsilatları
             </div>
           </div>
         </div>
@@ -562,7 +596,7 @@ const AdminBalanceManagement = () => {
                   Hangi Hesaptan Harcama Yapıldı? <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {['Nakit Kasa', 'Banka / Havale', 'Yurt Yönetim Fonu', 'Diğer'].map((acc) => (
+                  {['Nakit Kasa', 'Banka / Havale', 'Muhasebeye Teslim', 'Diğer'].map((acc) => (
                     <button
                       key={acc}
                       type="button"
@@ -743,7 +777,7 @@ const AdminBalanceManagement = () => {
                 />
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   onClick={() => setDrawerFilter('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -773,6 +807,16 @@ const AdminBalanceManagement = () => {
                   }`}
                 >
                   Giderler
+                </button>
+                <button
+                  onClick={() => setDrawerFilter('lost')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    drawerFilter === 'lost'
+                      ? 'bg-pink-600 text-white font-black'
+                      : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5'
+                  }`}
+                >
+                  Kayıp Eşya
                 </button>
               </div>
             </div>
