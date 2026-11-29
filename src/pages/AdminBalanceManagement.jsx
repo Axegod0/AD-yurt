@@ -327,7 +327,7 @@ const AdminBalanceManagement = () => {
 
       {/* Toast Bildirimi */}
       {toastMessage && (
-        <div className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-bounce ${
+        <div className={`fixed top-28 sm:top-24 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-bounce ${
           toastMessage.isError ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
         }`}>
           <span className="material-symbols-outlined text-[18px]">
@@ -747,7 +747,7 @@ const AdminBalanceManagement = () => {
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg bg-white dark:bg-[#0b101b] border-l border-slate-200 dark:border-white/10 h-full flex flex-col shadow-2xl">
             {/* Çekmece Üst Başlık */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 pt-safe border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[#C5A059] text-[22px]">history</span>
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
@@ -886,7 +886,7 @@ const AdminBalanceManagement = () => {
             </div>
 
             {/* Çekmece Alt Bilgi */}
-            <div className="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#07090e] flex items-center justify-between text-xs">
+            <div className="p-4 pb-safe border-t border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#07090e] flex items-center justify-between text-xs">
               <span className="text-slate-400">Toplam {filteredDrawerTransactions.length} kayıt</span>
               <button
                 onClick={() => setIsDrawerOpen(false)}

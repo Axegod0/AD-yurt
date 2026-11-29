@@ -171,7 +171,7 @@ const AdminStudents = () => {
 
       {/* Toast Bildirimi */}
       {toastInfo.show && (
-        <div className="fixed top-20 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 bg-[#C5A059] text-slate-950 animate-bounce">
+        <div className="fixed top-28 sm:top-24 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 bg-[#C5A059] text-slate-950 animate-bounce">
           <span className="material-symbols-outlined text-[18px]">verified_user</span>
           <div>
             <div className="font-black">{toastInfo.title}</div>

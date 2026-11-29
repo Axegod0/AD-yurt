@@ -72,12 +72,24 @@
 
   /* Sayfalar için Header ve BottomNav boşluk sınıfları */
   .page-container {
+    padding-top: calc(12px + 4.25rem);
+    padding-top: calc(constant(safe-area-inset-top) + 4.25rem);
+    padding-top: calc(env(safe-area-inset-top, 12px) + 4.25rem);
     padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 4.25rem);
+    padding-bottom: calc(16px + 4.5rem);
+    padding-bottom: calc(constant(safe-area-inset-bottom) + 4.5rem);
+    padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 4.5rem);
     padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 4.5rem);
   }
 
   .page-container-no-nav {
+    padding-top: calc(12px + 4.25rem);
+    padding-top: calc(constant(safe-area-inset-top) + 4.25rem);
+    padding-top: calc(env(safe-area-inset-top, 12px) + 4.25rem);
     padding-top: calc(max(env(safe-area-inset-top, 0px), 12px) + 4.25rem);
+    padding-bottom: 16px;
+    padding-bottom: constant(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom, 16px);
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
   }
 

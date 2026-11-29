@@ -356,7 +356,7 @@ const AdminLostLaundry = () => {
 
         {/* MODAL: YENİ İLAN YÜKLE */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pt-safe pb-safe animate-fade-in">
             <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[#C5A059]">

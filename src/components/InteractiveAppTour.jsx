@@ -494,7 +494,7 @@ const InteractiveAppTour = ({ isOpen, onClose }) => {
   const isLast = currentStep === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in font-sans select-none">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 pt-safe pb-safe bg-black/80 backdrop-blur-md animate-fade-in font-sans select-none">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0b101b] border border-[#C5A059]/40 p-5 sm:p-6 shadow-2xl flex flex-col justify-between max-h-[90vh] overflow-y-auto">
         
         {/* Üst Bar: Adım Rozeti & Atla Butonu */}
