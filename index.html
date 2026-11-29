@@ -42,7 +42,7 @@
       // Canlı sürüm ve arayüz zorunlu yenileme kontrolü (Pre-boot)
       (function() {
         // Eski sürüm kalıntısı varsa temizle ve anında yenile
-        var appUIVersion = 'v3.1.0_stitch_modern_admin_tour';
+        var appUIVersion = 'v3.3.0_multilang_admin_refresh';
         var currentUIVersion = localStorage.getItem('ad_yurt_ui_version');
         if (currentUIVersion !== appUIVersion) {
           localStorage.setItem('ad_yurt_ui_version', appUIVersion);
@@ -52,6 +52,8 @@
               names.forEach(function(n) { caches.delete(n); });
             });
           }
+          localStorage.removeItem('ad_cached_profile');
+          window.location.reload(true);
         }
 
         fetch('/version.json?_t=' + Date.now(), { cache: 'no-store' })
