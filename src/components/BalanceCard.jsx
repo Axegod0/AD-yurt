@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
+import { useLanguage } from '../context/LanguageContext';
 
 const BalanceCard = () => {
+  const { t } = useLanguage();
   const [balance, setBalance] = useState(0);
   const [lastTransaction, setLastTransaction] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -59,10 +61,10 @@ const BalanceCard = () => {
             <div className="w-7 h-7 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/40 flex items-center justify-center">
               <span className="material-symbols-outlined text-[#C5A059] text-[16px]">account_balance_wallet</span>
             </div>
-            <span className="text-[13px] font-bold tracking-tight text-[#C5A059]">AD Coin Bakiyesi</span>
+            <span className="text-[13px] font-bold tracking-tight text-[#C5A059]">{t('balanceCardTitle')}</span>
           </div>
           <div className="mt-3">
-            <span className="text-[13px] font-medium text-slate-300 block leading-tight">Yurt Bakiyeniz</span>
+            <span className="text-[13px] font-medium text-slate-300 block leading-tight">{t('yourBalance')}</span>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               {loading ? (
                 <div className="w-16 h-8 bg-white/20 rounded animate-pulse"></div>
@@ -83,15 +85,15 @@ const BalanceCard = () => {
       </div>
       <div className="relative z-10 pt-2.5 border-t border-white/10 dark:border-[#C5A059]/20 flex items-center justify-between text-[11px] font-medium text-slate-300 mt-2.5">
         <span className="truncate">
-          Son işlem: 
+          {t('recentTransaction')}: 
           {loading ? (
-            <span className="ml-1 animate-pulse bg-white/20 px-4 rounded text-transparent">yükleniyor</span>
+            <span className="ml-1 animate-pulse bg-white/20 px-4 rounded text-transparent">{t('loading')}</span>
           ) : lastTransaction ? (
             <span className={`ml-1 font-semibold ${lastTransaction.type === 'harcama' ? 'text-red-400' : 'text-[#E5C158]'}`}>
               {lastTransaction.type === 'harcama' ? '-' : '+'}{lastTransaction.amount} AD Coin
             </span>
           ) : (
-            <span className="ml-1 text-slate-400">İşlem Yok</span>
+            <span className="ml-1 text-slate-400">{t('noTransaction')}</span>
           )}
         </span>
       </div>

@@ -17,7 +17,7 @@ const QuickActions = () => {
             <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-surface-card-subtle border border-amber-100 dark:border-[#C5A059]/25 flex items-center justify-center text-amber-600 dark:text-[#C5A059] group-hover:border-amber-300 dark:group-hover:border-[#C5A059]/50 transition-colors">
               <span className="material-symbols-outlined text-[22px]">local_laundry_service</span>
             </div>
-            <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20">Aktif</span>
+            <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20">{t('active')}</span>
           </div>
           <div className="mt-3">
             <h4 className="text-[13px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight whitespace-nowrap">{t('laundry')}</h4>
@@ -34,7 +34,7 @@ const QuickActions = () => {
             <div className="w-11 h-11 rounded-2xl bg-purple-50 dark:bg-surface-card-subtle border border-purple-100 dark:border-purple-500/25 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:border-purple-300 transition-colors">
               <span className="material-symbols-outlined text-[22px]">dry_cleaning</span>
             </div>
-            <span className="text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 font-bold px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-500/20">İlanlar</span>
+            <span className="text-[10px] bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 font-bold px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-500/20">{t('listings')}</span>
           </div>
           <div className="mt-3">
             <h4 className="text-[13px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight whitespace-nowrap">{t('lostLaundry')}</h4>

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
+import { useLanguage } from '../context/LanguageContext';
 import NotificationsModal from './NotificationsModal';
 
 const Header = ({ title, showUserName = true, showAdminButton = true }) => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [showNotifications, setShowNotifications] = useState(false);
   const getCachedUserData = () => {
     try {
@@ -137,14 +139,14 @@ const Header = ({ title, showUserName = true, showAdminButton = true }) => {
                 </>
               ) : (
                 <>
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-text-muted leading-none">Hoş geldin</span>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-text-muted leading-none">{t('welcome')}</span>
                   <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
                     <h1 className="text-[16px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate max-w-[170px] sm:max-w-[220px]">
                       {userData.fullName}
                     </h1>
                   </div>
                   <span className="text-[10px] text-[#C5A059] font-bold uppercase tracking-wider leading-none mt-0.5">
-                    {userData.role}
+                    {userData.rawRole === 'admin' || userData.role === 'Yönetici' ? t('roleAdmin') : (userData.rawRole === 'student' || userData.role === 'Talebe' ? t('roleStudent') : t('roleUser'))}
                   </span>
                 </>
               )}

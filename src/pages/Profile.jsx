@@ -8,7 +8,7 @@ import { getWhatsAppTopupLink } from '../utils/whatsapp';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { currentLang, changeLanguage, languages } = useLanguage();
+  const { currentLang, changeLanguage, languages, t } = useLanguage();
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'system');
   const [showThemeOptions, setShowThemeOptions] = useState(false);
   const [showLangOptions, setShowLangOptions] = useState(false);
@@ -82,7 +82,7 @@ const Profile = () => {
   return (
     <>
       <div className="bg-[#F8FAFC] dark:bg-[#07090e] text-[#0F172A] dark:text-white flex flex-col min-h-screen antialiased selection:bg-[#C5A059]/20 font-sans transition-colors duration-300">
-        <Header title="Profil" showAdminButton={true} />
+        <Header title={t('profile')} showAdminButton={true} />
 
       {/* Main Content Wrapper */}
       <main className="flex-1 flex flex-col relative w-full page-container px-4 max-w-lg mx-auto">
@@ -104,12 +104,14 @@ const Profile = () => {
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-base font-bold text-[#0F172A] dark:text-white truncate">{userData.fullName}</h2>
-                    <span className="px-2 py-0.5 rounded-full bg-[#C5A059]/15 text-[#966b1a] dark:text-[#C5A059] text-[10px] font-bold tracking-wide uppercase">{userData.role}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#C5A059]/15 text-[#966b1a] dark:text-[#C5A059] text-[10px] font-bold tracking-wide uppercase">
+                      {userData.role === 'admin' || userData.role === 'Yönetici' ? t('roleAdmin') : (userData.role === 'student' || userData.role === 'Talebe' ? t('roleStudent') : t('roleUser'))}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
                       <span className="material-symbols-outlined text-[15px] text-[#C5A059]">meeting_room</span>
-                      Oda: {userData.roomNumber}
+                      {t('room')}: {userData.roomNumber}
                     </span>
                   </div>
                 </div>
@@ -126,7 +128,7 @@ const Profile = () => {
                 {/* Coin Wallet Pill */}
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-sm self-start border border-white/10">
                   <span className="material-symbols-outlined text-[14px] text-[#E5C158]" style={{ fontVariationSettings: "'FILL' 1" }}>monetization_on</span>
-                  <span className="text-[10px] font-bold text-[#E5C158] tracking-wider uppercase">AD COİN CÜZDANIM</span>
+                  <span className="text-[10px] font-bold text-[#E5C158] tracking-wider uppercase">{t('myWallet')}</span>
                 </div>
                 {/* Balance display */}
                 <div className="pt-2">
@@ -146,11 +148,11 @@ const Profile = () => {
             <div className="grid grid-cols-2 gap-3 mt-4 pt-1 relative z-10">
               <a href={getWhatsAppTopupLink()} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C5A059] text-[#0F172A] font-bold text-xs shadow-md active:scale-95 transition-all hover:brightness-105">
                 <span className="material-symbols-outlined text-[17px]">add_card</span>
-                <span>Bakiye Yükle</span>
+                <span>{t('topUp')}</span>
               </a>
               <button onClick={() => navigate('/transactions')} className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-xs active:scale-95 transition-all backdrop-blur-sm" type="button">
                 <span className="material-symbols-outlined text-[17px]">receipt_long</span>
-                <span>Hareketler</span>
+                <span>{t('transactionsHistory')}</span>
               </button>
             </div>
           </section>
@@ -159,7 +161,7 @@ const Profile = () => {
           <section className="flex flex-col space-y-2.5 pt-1">
             <div className="flex items-center gap-2 px-0.5">
               <span className="material-symbols-outlined text-[#C5A059] text-[20px]">settings</span>
-              <h3 className="text-xs font-bold text-[#0F172A] dark:text-white tracking-wider uppercase">Hesap ve Ayarlar</h3>
+              <h3 className="text-xs font-bold text-[#0F172A] dark:text-white tracking-wider uppercase">{t('accountAndSettings')}</h3>
             </div>
             <div className="bg-white dark:bg-[#0f1523] rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.03)] border border-[#E2E8F0] dark:border-white/5 flex flex-col divide-y divide-slate-100 dark:divide-white/5">
               {/* Row 1: Bildirim */}
@@ -169,8 +171,8 @@ const Profile = () => {
                     <span className="material-symbols-outlined text-[19px]">notifications</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Bildirim Tercihleri</span>
-                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">Çamaşırhane, yemek ve duyuru alarmları</span>
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('notificationsSettings')}</span>
+                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{t('notificationsSub')}</span>
                   </div>
                 </div>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">chevron_right</span>
@@ -182,8 +184,8 @@ const Profile = () => {
                     <span className="material-symbols-outlined text-[19px]">lock</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Şifre Yenileme</span>
-                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">Hesap şifresini güvenle değiştirin</span>
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('passwordReset')}</span>
+                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{t('passwordResetSub')}</span>
                   </div>
                 </div>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">chevron_right</span>
@@ -195,8 +197,8 @@ const Profile = () => {
                     <span className="material-symbols-outlined text-[19px]">menu_book</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Yurt Kuralları ve Rehberi</span>
-                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">Giriş-çıkış, etüt ve ortak alan esasları</span>
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('dormRulesAndGuide')}</span>
+                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{t('dormRulesSub')}</span>
                   </div>
                 </div>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">chevron_right</span>
@@ -208,8 +210,8 @@ const Profile = () => {
                     <span className="material-symbols-outlined text-[19px]">explore</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Uygulama Tanıtımı (Kılavuz)</span>
-                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">Adım adım rehber ve deneme siparişi turu</span>
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('appTourAndGuide')}</span>
+                    <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">{t('appTourSub')}</span>
                   </div>
                 </div>
                 <span className="material-symbols-outlined text-[#C5A059] text-[18px]">play_circle</span>
@@ -222,7 +224,7 @@ const Profile = () => {
                       <span className="material-symbols-outlined text-[19px]">language</span>
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Dil Tercihi / Language</span>
+                      <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('languagePreference')}</span>
                       <span className="text-[11px] text-[#C5A059] font-bold truncate">
                         {languages.find(l => l.code === currentLang)?.name || 'Türkçe'} {languages.find(l => l.code === currentLang)?.flag}
                       </span>
@@ -261,9 +263,9 @@ const Profile = () => {
                       <span className="material-symbols-outlined text-[19px]">dark_mode</span>
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">Tema Tercihi</span>
+                      <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">{t('themePreference')}</span>
                       <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
-                        {theme === 'dark' ? 'Koyu Mod' : theme === 'light' ? 'Açık Mod' : 'Sistem Varsayılanı'}
+                        {theme === 'dark' ? t('darkMode') : theme === 'light' ? t('lightMode') : t('systemDefault')}
                       </span>
                     </div>
                   </div>
@@ -273,15 +275,15 @@ const Profile = () => {
                 {showThemeOptions && (
                   <div className="flex flex-col bg-slate-50/50 dark:bg-white/[0.02] px-12 py-2 gap-1 border-t border-slate-100/50 dark:border-white/5">
                     <button onClick={() => changeTheme('light')} className={`flex items-center justify-between p-2 rounded-lg text-xs font-medium transition-colors ${theme === 'light' ? 'bg-white dark:bg-white/10 shadow-sm text-[#C5A059]' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'}`}>
-                      <span>Açık Mod</span>
+                      <span>{t('lightMode')}</span>
                       {theme === 'light' && <span className="material-symbols-outlined text-[16px]">check</span>}
                     </button>
                     <button onClick={() => changeTheme('dark')} className={`flex items-center justify-between p-2 rounded-lg text-xs font-medium transition-colors ${theme === 'dark' ? 'bg-white dark:bg-white/10 shadow-sm text-[#C5A059]' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'}`}>
-                      <span>Koyu Mod</span>
+                      <span>{t('darkMode')}</span>
                       {theme === 'dark' && <span className="material-symbols-outlined text-[16px]">check</span>}
                     </button>
                     <button onClick={() => changeTheme('system')} className={`flex items-center justify-between p-2 rounded-lg text-xs font-medium transition-colors ${theme === 'system' ? 'bg-white dark:bg-white/10 shadow-sm text-[#C5A059]' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'}`}>
-                      <span>Sistem Varsayılanı</span>
+                      <span>{t('systemDefault')}</span>
                       {theme === 'system' && <span className="material-symbols-outlined text-[16px]">check</span>}
                     </button>
                   </div>
@@ -305,8 +307,8 @@ const Profile = () => {
                     <span className="material-symbols-outlined text-[19px]">logout</span>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-red-600 dark:text-red-400 truncate">Oturumu Kapat</span>
-                    <span className="text-[11px] text-red-400 dark:text-red-500/80 truncate">Hesaptan güvenli çıkış yap</span>
+                    <span className="text-xs font-semibold text-red-600 dark:text-red-400 truncate">{t('logout')}</span>
+                    <span className="text-[11px] text-red-400 dark:text-red-500/80 truncate">{t('logoutSub')}</span>
                   </div>
                 </div>
                 <span className="material-symbols-outlined text-red-400 dark:text-red-500/80 text-[18px]">chevron_right</span>

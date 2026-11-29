@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
+import { useLanguage } from '../context/LanguageContext';
 import { getWhatsAppTopupPhone } from '../utils/whatsapp';
 
 const UserGuide = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState(0);
 
   const guideSteps = [
@@ -169,7 +171,7 @@ const UserGuide = () => {
 
   return (
     <div className="bg-[#f8fafc] dark:bg-[#07090e] text-slate-800 dark:text-white font-body-md flex flex-col min-h-screen transition-colors duration-300">
-      <Header title="Kullanım Kılavuzu" showUserName={false} />
+      <Header title={t('userGuide')} showUserName={false} />
 
       <main className="flex flex-col relative w-full page-container-no-nav px-4 max-w-lg mx-auto min-h-screen pb-12">
         {/* Back and Progress Bar */}
@@ -195,7 +197,7 @@ const UserGuide = () => {
             onClick={() => navigate('/?tour=true')}
             className="text-xs font-bold text-[#C5A059] hover:underline"
           >
-            Canlı Tur
+            {t('appTourAndGuide')}
           </button>
         </div>
 
@@ -203,7 +205,7 @@ const UserGuide = () => {
         <div className="bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 rounded-3xl p-5 shadow-sm flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#C5A059] bg-amber-500/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
-              {step.badge} • Adım {currentStep + 1} / {guideSteps.length}
+              {step.badge} • {currentStep + 1} / {guideSteps.length}
             </span>
             <span className="material-symbols-outlined text-slate-400 text-[22px]">{step.icon}</span>
           </div>
@@ -237,7 +239,7 @@ const UserGuide = () => {
                 className="py-3 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
                 type="button"
               >
-                Geri
+                {t('prevStep')}
               </button>
             )}
             <button
@@ -245,7 +247,7 @@ const UserGuide = () => {
               className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C5A059] text-slate-950 font-black text-xs uppercase tracking-wider shadow-md hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-1.5"
               type="button"
             >
-              <span>{step.actionLabel}</span>
+              <span>{currentStep === guideSteps.length - 1 ? t('startApp') : t('nextStep')}</span>
               <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
             </button>
           </div>

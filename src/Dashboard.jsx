@@ -8,10 +8,12 @@ import BottomNav from './components/BottomNav';
 import InteractiveAppTour from './components/InteractiveAppTour';
 import { supabase } from './supabase';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useLanguage } from './context/LanguageContext';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
   const [showTour, setShowTour] = useState(false);
 
@@ -77,7 +79,7 @@ const Dashboard = () => {
               >
                 <span className="material-symbols-outlined text-[#C5A059] text-[20px]">admin_panel_settings</span>
                 <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider group-hover:text-[#C5A059] transition-colors">
-                  Yönetici Merkezi
+                  {t('adminCenter')}
                 </span>
                 <span className="material-symbols-outlined text-[#C5A059] text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
               </button>
@@ -85,7 +87,7 @@ const Dashboard = () => {
                 onClick={() => navigate('/admin')}
                 className="text-[10px] bg-[#C5A059] text-slate-950 font-black px-2.5 py-0.5 rounded-full shadow-sm active:scale-95 transition-all"
               >
-                Yönetim Paneli
+                {t('adminPanel')}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -94,35 +96,35 @@ const Dashboard = () => {
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-blue-500 text-[18px]">local_laundry_service</span>
-                <span className="truncate">Çamaşırhane</span>
+                <span className="truncate">{t('laundry')}</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/balance')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-emerald-500 text-[18px]">account_balance_wallet</span>
-                <span className="truncate">Kasa & Finans</span>
+                <span className="truncate">{t('finance')}</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/students')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-amber-500 text-[18px]">group</span>
-                <span className="truncate">Talebeler</span>
+                <span className="truncate">{t('students')}</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/lost-laundry')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
                 <span className="material-symbols-outlined text-pink-500 text-[18px]">checkroom</span>
-                <span className="truncate">Kayıp Eşya</span>
+                <span className="truncate">{t('lostItems')}</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/support')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left col-span-2 sm:col-span-1"
               >
                 <span className="material-symbols-outlined text-purple-500 text-[18px]">confirmation_number</span>
-                <span className="truncate">Destek Talepleri</span>
+                <span className="truncate">{t('supportTickets')}</span>
               </button>
             </div>
           </div>

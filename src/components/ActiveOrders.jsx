@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
+import { useLanguage } from '../context/LanguageContext';
 
 const ActiveOrders = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [activeJobs, setActiveJobs] = useState([]);
   const [completedJob, setCompletedJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -126,14 +128,14 @@ const ActiveOrders = () => {
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-3.5 rounded-full bg-emerald-500"></span>
             <h2 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-              Sipariş Durumu
+              {t('orderStatus')}
             </h2>
           </div>
           <button
             onClick={() => handleDismissCompleted(completedJob.id)}
             className="text-[11px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-white flex items-center gap-0.5"
           >
-            <span>Kapat</span>
+            <span>{t('close')}</span>
             <span className="material-symbols-outlined text-[14px]">close</span>
           </button>
         </div>
@@ -146,14 +148,14 @@ const ActiveOrders = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
-                  {completedJob.title || 'Çamaşırınız Hazır!'}
+                  {completedJob.title || t('laundryReady')}
                 </h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
-                  Tamamlandı
+                  {t('statusCompleted')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                {completedJob.content || 'Çamaşırlarınız yıkandı, raftan teslim alabilirsiniz.'}
+                {completedJob.content || t('orderReadySub')}
               </p>
             </div>
           </div>
@@ -162,7 +164,7 @@ const ActiveOrders = () => {
             onClick={() => handleDismissCompleted(completedJob.id)}
             className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black shadow-sm shrink-0 active:scale-95 transition-all"
           >
-            Teslim Aldım
+            {t('claimedBtn')}
           </button>
         </div>
       </div>
@@ -179,11 +181,11 @@ const ActiveOrders = () => {
         <div className="flex items-center gap-2">
           <span className={`w-1.5 h-3.5 rounded-full ${isWashing ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
           <h2 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-            Sipariş Durumu
+            {t('orderStatus')}
           </h2>
         </div>
         <Link to="/orders" className="text-xs font-bold text-[#C5A059] hover:underline flex items-center gap-0.5">
-          <span>Detay ({activeJobs.length})</span>
+          <span>{t('detail')} ({activeJobs.length})</span>
           <span className="material-symbols-outlined text-[14px]">chevron_right</span>
         </Link>
       </div>
@@ -210,12 +212,12 @@ const ActiveOrders = () => {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
-                {isWashing ? 'Çamaşırınız Yıkanıyor' : 'Siparişiniz Sırada Bekliyor'}
+                {isWashing ? t('laundryWashing') : t('laundryWaiting')}
               </h3>
               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
                 isWashing ? 'bg-blue-500 text-white' : 'bg-amber-500 text-slate-950'
               }`}>
-                {isWashing ? 'Yıkanıyor' : 'Bekliyor'}
+                {isWashing ? t('statusWashing') : t('statusWaiting')}
               </span>
             </div>
             <p className="text-[11px] text-slate-300 truncate mt-0.5">
