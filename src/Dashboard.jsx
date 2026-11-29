@@ -16,11 +16,19 @@ const Dashboard = () => {
   const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
-    // Sadece bir kerelik ilk girişte veya ?tour=true ise turu başlat
-    const isCompleted = localStorage.getItem('ad_onboarding_v4_completed');
+    // Sadece bir kerelik ilk girişte veya kullanıcı ayarlardan başlattığında (?tour=true) aç
+    const hasSeenTour = localStorage.getItem('ad_onboarding_shown') === 'true';
     const isForceTour = location.search.includes('tour=true');
 
-    if (!isCompleted || isForceTour) {
+    if (isForceTour) {
+      setShowTour(true);
+      // URL'deki ?tour=true parametresini hemen temizle ki tekrar girişlerde veya yenilemede kalmasın
+      try {
+        window.history.replaceState({}, '', window.location.pathname);
+      } catch (e) {}
+    } else if (!hasSeenTour) {
+      // İlk girişte göster ve anında kaydedildi olarak işaretle (bir daha asla otomatik açılmaz)
+      localStorage.setItem('ad_onboarding_shown', 'true');
       setShowTour(true);
     }
   }, [location.search]);

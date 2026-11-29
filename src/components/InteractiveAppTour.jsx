@@ -11,18 +11,19 @@ const InteractiveAppTour = ({ isOpen, onClose }) => {
   useEffect(() => {
     if (isOpen) {
       setCurrentStep(0);
+      localStorage.setItem('ad_onboarding_shown', 'true');
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSkip = () => {
-    localStorage.setItem('ad_onboarding_v4_completed', 'true');
+    localStorage.setItem('ad_onboarding_shown', 'true');
     onClose();
   };
 
   const handleComplete = () => {
-    localStorage.setItem('ad_onboarding_v4_completed', 'true');
+    localStorage.setItem('ad_onboarding_shown', 'true');
     onClose();
   };
 
