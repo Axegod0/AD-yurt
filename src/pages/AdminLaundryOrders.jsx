@@ -439,8 +439,8 @@ const AdminLaundryOrders = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-tight">Yumuşatıcı</span>
-                        <span className="font-extrabold text-slate-900 dark:text-white block truncate">
-                          {order.softener || order.detergent_type || 'Yok'}
+                        <span className={`block truncate ${hasOwnDetergent ? 'font-black text-emerald-600 dark:text-emerald-400' : 'font-extrabold text-slate-900 dark:text-white'}`}>
+                          {hasOwnDetergent ? 'SADECE KENDİ YUMUŞATICISI' : (order.softener || order.detergent_type || 'Yok')}
                         </span>
                       </div>
                     </div>
@@ -452,10 +452,10 @@ const AdminLaundryOrders = () => {
                       <span className="material-symbols-outlined text-[20px] text-emerald-500 shrink-0">cleaning_services</span>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-black uppercase tracking-wide leading-tight">
-                          Kendi Deterjanı Kullanılacak (7 TL Tarife)
+                          KENDİ DETERJANI • SADECE KENDİ YUMUŞATICISI (7 AD Coin)
                         </div>
-                        <div className="text-[11px] font-medium opacity-90 leading-snug mt-0.5">
-                          Talebe sepete kendi deterjanını bırakmıştır. Yurt deterjanı eklemeyin.
+                        <div className="text-[11px] font-bold opacity-95 leading-snug mt-0.5">
+                          Talebe sepete kendi deterjanını bırakmıştır. Yurt deterjanı / yumuşatıcısı eklemeyin.
                         </div>
                       </div>
                     </div>

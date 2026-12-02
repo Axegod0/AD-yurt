@@ -138,7 +138,7 @@ const LaundryStep3 = () => {
                 </div>
                 <div className="flex flex-col items-end flex-shrink-0">
                   <span className={`${careOption === 'yumos' ? 'bg-[#C5A059] text-slate-950 font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-bold'} text-xs px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-sm`}>
-                    +5 TL (Coin)
+                    +5 AD Coin
                   </span>
                   <span className={`material-symbols-outlined text-[22px] mt-2 ${careOption === 'yumos' ? 'text-[#C5A059]' : 'text-slate-300 dark:text-slate-600'}`}>
                     {careOption === 'yumos' ? 'check_circle' : 'radio_button_unchecked'}
@@ -169,7 +169,7 @@ const LaundryStep3 = () => {
                 </div>
                 <div className="flex flex-col items-end flex-shrink-0">
                   <span className={`${careOption === 'detax' ? 'bg-[#C5A059] text-slate-950 font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-bold'} text-xs px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-sm`}>
-                    +3 TL (Coin)
+                    +3 AD Coin
                   </span>
                   <span className={`material-symbols-outlined text-[22px] mt-2 ${careOption === 'detax' ? 'text-[#C5A059]' : 'text-slate-300 dark:text-slate-600'}`}>
                     {careOption === 'detax' ? 'check_circle' : 'radio_button_unchecked'}
@@ -197,7 +197,7 @@ const LaundryStep3 = () => {
                 </div>
                 <div className="flex flex-col items-end flex-shrink-0">
                   <span className="bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 text-xs px-2.5 py-1 rounded-xl font-bold">
-                    0 TL
+                    0 AD Coin
                   </span>
                   <span className={`material-symbols-outlined text-[22px] mt-2 ${careOption === 'self' ? 'text-[#C5A059]' : 'text-slate-300 dark:text-slate-600'}`}>
                     {careOption === 'self' ? 'check_circle' : 'radio_button_unchecked'}
@@ -225,7 +225,7 @@ const LaundryStep3 = () => {
                 </div>
                 <div className="flex flex-col items-end flex-shrink-0">
                   <span className="bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 text-xs px-2.5 py-1 rounded-xl font-bold">
-                    0 TL
+                    0 AD Coin
                   </span>
                   <span className={`material-symbols-outlined text-[22px] mt-2 ${careOption === 'none' ? 'text-[#C5A059]' : 'text-slate-300 dark:text-slate-600'}`}>
                     {careOption === 'none' ? 'check_circle' : 'radio_button_unchecked'}

@@ -20,7 +20,7 @@ const LaundryStep4 = () => {
   const [previousBaskets, setPreviousBaskets] = useState(() => JSON.parse(localStorage.getItem('laundry_baskets') || '[]'));
   const allBaskets = [...previousBaskets, currentBasket];
 
-  // Kendi deterjanı seçiliyse program ücreti 15 TL yerine 7 TL (sadece su & elektrik) olur
+  // Kendi deterjanı seçiliyse program ücreti 15 AD Coin yerine 7 AD Coin (sadece su & elektrik) olur
   const getBasketEffectiveCost = (basket) => {
     const programPrice = useOwnDetergent ? Math.min(basket.program.price, 7) : basket.program.price;
     return programPrice + (basket.softener?.cost || 0);
@@ -359,7 +359,7 @@ const LaundryStep4 = () => {
 
 
 
-          {/* Kendi Deterjanım Onay Kutusu (15 TL yerine 7 TL) */}
+          {/* Kendi Deterjanım Onay Kutusu (15 AD Coin yerine 7 AD Coin) */}
           <label className={`flex items-start gap-3 select-none cursor-pointer border p-4 rounded-2xl shadow-sm transition-all mt-4 ${
             useOwnDetergent
               ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-500/50'
@@ -382,7 +382,7 @@ const LaundryStep4 = () => {
                   Yurt deterjanı yerine benim sepete bıraktığım deterjan kullanılsın
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
-                  15 TL yerine 7 TL
+                  15 AD yerine 7 AD Coin
                 </span>
               </div>
               <span className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
