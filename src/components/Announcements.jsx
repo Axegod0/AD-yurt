@@ -62,9 +62,9 @@ const Announcements = ({ isCompact }) => {
     return (
       <div className="bg-white dark:bg-surface-card rounded-2xl dark:rounded-[22px] p-3.5 border border-slate-200/80 dark:border-border-dark shadow-sm dark:shadow-none flex flex-col gap-2.5 relative overflow-hidden transition-colors duration-300">
         {ann.imageUrl && (
-          <div className="w-full h-32 rounded-xl overflow-hidden relative border border-slate-100 dark:border-white/5">
+          <div className="w-full aspect-[1200/450] rounded-xl overflow-hidden relative border border-slate-100 dark:border-white/5">
             <img src={ann.imageUrl} alt={ann.title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
@@ -107,7 +107,7 @@ const Announcements = ({ isCompact }) => {
           return (
             <div key={ann.id} className="relative overflow-hidden rounded-2xl dark:rounded-[22px] bg-white dark:bg-surface-card border border-slate-100 dark:border-border-dark p-4 shadow-sm dark:shadow-none group hover:border-slate-300 dark:hover:border-[#C5A059]/30 transition-all duration-300">
               {ann.imageUrl && (
-                <div className="w-full h-44 rounded-xl overflow-hidden mb-3 border border-slate-100 dark:border-white/5">
+                <div className="w-full aspect-[1200/450] rounded-xl overflow-hidden mb-3 border border-slate-100 dark:border-white/5">
                   <img src={ann.imageUrl} alt={ann.title} className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300" loading="lazy" />
                 </div>
               )}

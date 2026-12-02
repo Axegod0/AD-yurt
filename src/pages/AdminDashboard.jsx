@@ -292,7 +292,7 @@ const AdminDashboard = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">Duyuru Yayınla & Yönet</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Banner afiş yükle (1200x675 px) ve duyuru paylaş</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Banner afiş yükle (1200x450 px) ve duyuru paylaş</p>
               </div>
               <span className="material-symbols-outlined text-slate-400">arrow_forward</span>
             </button>

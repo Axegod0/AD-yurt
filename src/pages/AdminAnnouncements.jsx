@@ -263,8 +263,8 @@ const AdminAnnouncements = () => {
                   <div className="flex items-center gap-1.5 bg-white/50 dark:bg-black/20 p-2 rounded-xl">
                     <span className="material-symbols-outlined text-emerald-500 text-[16px]">crop_16_9</span>
                     <div>
-                      <strong>1200 x 675 piksel</strong> (16:9 Yatay Banner)
-                      <span className="block text-[10px] text-slate-400">Ana sayfada en kusursuz görünen format</span>
+                      <strong>1200 x 450 piksel</strong> (Ana Sayfa Banner)
+                      <span className="block text-[10px] text-slate-400">Ana sayfada kesilmeden tam sığan ideal ölçü</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 bg-white/50 dark:bg-black/20 p-2 rounded-xl">
@@ -306,11 +306,11 @@ const AdminAnnouncements = () => {
                   </span>
                 </label>
               ) : (
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-black/40">
+                <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-black/40 aspect-[1200/450]">
                   <img
                     src={imagePreview}
                     alt="Duyuru Afişi Önizleme"
-                    className="w-full max-h-64 object-cover object-center"
+                    className="w-full h-full object-cover object-center"
                   />
                   <div className="absolute top-2 right-2 flex items-center gap-1.5">
                     {imageDimensions && (

@@ -159,7 +159,7 @@ const AnnouncementsPage = () => {
                 return (
                 <article key={ann.id} className="rounded-2xl bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 p-4 shadow-sm flex flex-col gap-2.5 active:bg-slate-50 dark:active:bg-[#151b2b] transition-colors cursor-pointer hover:shadow-md">
                   {ann.imageUrl && (
-                    <div className="w-full rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/10 max-h-60 bg-slate-100 dark:bg-black/20">
+                    <div className="w-full aspect-[1200/450] rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/10 bg-slate-100 dark:bg-black/20">
                       <img 
                         src={ann.imageUrl} 
                         alt={ann.title} 
