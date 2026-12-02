@@ -58,7 +58,7 @@ const AdminBalanceManagement = () => {
         .order('full_name');
       if (usersData) setUsers(usersData);
 
-      // Fetch transactions with related user
+      // Fetch transactions with related user (range 0..4999 to avoid 1000-row cap)
       const { data: txData } = await supabase
         .from('transactions')
         .select(`
@@ -69,7 +69,8 @@ const AdminBalanceManagement = () => {
             room_number
           )
         `)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .range(0, 4999);
 
       if (txData) setTransactions(txData);
 
@@ -187,8 +188,8 @@ const AdminBalanceManagement = () => {
       const { error: txErr } = await supabase.from('transactions').insert([{
         user_id: adminUser.id,
         admin_id: adminUser.id,
-        amount: finalAmount,
-        type: 'wash_payment', // marked as expense by description
+        amount: -finalAmount,
+        type: 'expense',
         description: desc
       }]);
       if (txErr) throw txErr;
@@ -204,17 +205,38 @@ const AdminBalanceManagement = () => {
     }
   };
 
+  // İşlem Sınıflandırma Yardımcı Fonksiyonu
+  const classifyTransaction = (tx) => {
+    const descUpper = (tx.description || '').toUpperCase();
+    const descLower = (tx.description || '').toLowerCase();
+    const isRefund = tx.type === 'refund' || descLower.includes('iade');
+    const isExpense =
+      tx.type === 'expense' ||
+      tx.type === 'kasa_gideri' ||
+      descUpper.includes('[GİDER') ||
+      descUpper.includes('[GIDER');
+    const isTopup =
+      (tx.type === 'topup_cash' || tx.type === 'topup_online' || tx.type === 'external_income') &&
+      !isRefund &&
+      !isExpense;
+    const isLostItem =
+      tx.type === 'lost_item_penalty' ||
+      descLower.includes('kayıp') ||
+      descLower.includes('ceza');
+
+    return { isTopup, isExpense, isRefund, isLostItem, absAmount: Math.abs(Number(tx.amount) || 0) };
+  };
+
   // 3. HATALI İŞLEM SİLME (CİRO VE BAKİYE DÜZELTME)
   const handleDeleteTransaction = async (tx) => {
-    const isTopup = tx.type === 'topup_cash';
-    const isExpense = tx.description?.includes('[GİDER');
+    const { isTopup, isExpense, absAmount } = classifyTransaction(tx);
     const studentName = tx.users?.full_name || 'Kullanıcı';
 
     let confirmPrompt = '';
     if (isTopup) {
-      confirmPrompt = `DİKKAT: Bu yükleme işlemini (${tx.amount} AD Coin) sildiğinizde, ${studentName} adlı talebenin bakiyesinden bu miktar GERİ ALINACAK ve cirodan düşülecektir.\n\nHatalı işlemi silmek istiyor musunuz?`;
+      confirmPrompt = `DİKKAT: Bu yükleme işlemini (${absAmount} AD Coin) sildiğinizde, ${studentName} adlı talebenin bakiyesinden bu miktar GERİ ALINACAK ve cirodan düşülecektir.\n\nHatalı işlemi silmek istiyor musunuz?`;
     } else if (isExpense) {
-      confirmPrompt = `Bu gider kaydını (${tx.amount} AD Coin) silmek ve kasaya iade etmek istiyor musunuz?`;
+      confirmPrompt = `Bu gider kaydını (${absAmount} AD Coin) silmek ve kasaya iade etmek istiyor musunuz?`;
     } else {
       confirmPrompt = `Bu işlem kaydını silmek istediğinize emin misiniz?`;
     }
@@ -224,7 +246,7 @@ const AdminBalanceManagement = () => {
 
     try {
       // Eğer bir bakiye yüklemesi siliniyorsa, talebenin bakiyesinden bu tutarı düş!
-      if (isTopup && tx.user_id) {
+      if (isTopup && tx.type !== 'external_income' && tx.user_id) {
         const { data: targetUser } = await supabase
           .from('users')
           .select('balance')
@@ -233,7 +255,7 @@ const AdminBalanceManagement = () => {
 
         if (targetUser) {
           const currentBal = Number(targetUser.balance) || 0;
-          const correctedBal = Math.max(0, currentBal - tx.amount);
+          const correctedBal = Math.max(0, currentBal - absAmount);
           await supabase
             .from('users')
             .update({ balance: correctedBal })
@@ -242,12 +264,16 @@ const AdminBalanceManagement = () => {
       }
 
       // Transactions tablosundan kaydı sil
-      const { error: delErr } = await supabase
+      const { data: deleted, error: delErr } = await supabase
         .from('transactions')
         .delete()
-        .eq('id', tx.id);
+        .eq('id', tx.id)
+        .select();
 
       if (delErr) throw delErr;
+      if (!deleted || deleted.length === 0) {
+        throw new Error('Kayıt silinemedi. Yönetici silme yetkisini kontrol edin.');
+      }
 
       showToast('Hatalı işlem başarıyla silindi ve bakiye/ciro düzeltildi.');
       fetchInitialData();
@@ -266,20 +292,18 @@ const AdminBalanceManagement = () => {
   today.setHours(0, 0, 0, 0);
 
   transactions.forEach(tx => {
-    const isTopup = tx.type === 'topup_cash';
-    const isExpense = tx.description?.includes('[GİDER');
-    const isLostItem = tx.type === 'lost_item_penalty' || tx.description?.toLowerCase().includes('kayıp') || tx.description?.toLowerCase().includes('ceza');
+    const { isTopup, isExpense, isLostItem, absAmount } = classifyTransaction(tx);
     const isToday = new Date(tx.created_at) >= today;
 
     if (isTopup) {
-      toplamGelir += tx.amount || 0;
-      if (isToday) bugunYuklenen += tx.amount || 0;
+      toplamGelir += absAmount;
+      if (isToday) bugunYuklenen += absAmount;
     } else if (isExpense) {
-      toplamGider += tx.amount || 0;
+      toplamGider += absAmount;
     }
 
     if (isLostItem) {
-      kayipEsyaGeliri += Math.abs(tx.amount || 0);
+      kayipEsyaGeliri += absAmount;
     }
   });
 
@@ -303,9 +327,7 @@ const AdminBalanceManagement = () => {
 
   // Çekmece İşlemleri Filtresi
   const filteredDrawerTransactions = transactions.filter(tx => {
-    const isTopup = tx.type === 'topup_cash';
-    const isExpense = tx.description?.includes('[GİDER');
-    const isLostItem = tx.type === 'lost_item_penalty' || tx.description?.toLowerCase().includes('kayıp') || tx.description?.toLowerCase().includes('ceza');
+    const { isTopup, isExpense, isLostItem } = classifyTransaction(tx);
 
     if (drawerFilter === 'topup' && !isTopup) return false;
     if (drawerFilter === 'expense' && !isExpense) return false;
@@ -675,9 +697,7 @@ const AdminBalanceManagement = () => {
           ) : (
             <div className="space-y-2">
               {transactions.slice(0, 5).map(tx => {
-                const isTopup = tx.type === 'topup_cash';
-                const isExpense = tx.description?.includes('[GİDER');
-                const isKesinti = tx.description?.includes('[KESINTI');
+                const { isTopup, isExpense, absAmount } = classifyTransaction(tx);
 
                 return (
                   <div
@@ -718,7 +738,7 @@ const AdminBalanceManagement = () => {
                         <div className={`text-xs font-black ${
                           isTopup ? 'text-emerald-500' : 'text-red-500'
                         }`}>
-                          {isTopup ? `+${tx.amount}` : `-${tx.amount}`} AD Coin
+                          {isTopup ? `+${absAmount}` : `-${absAmount}`} AD Coin
                         </div>
                         <div className="text-[10px] text-slate-400">
                           {new Date(tx.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
@@ -829,8 +849,7 @@ const AdminBalanceManagement = () => {
                 </div>
               ) : (
                 filteredDrawerTransactions.map(tx => {
-                  const isTopup = tx.type === 'topup_cash';
-                  const isExpense = tx.description?.includes('[GİDER');
+                  const { isTopup, isExpense, absAmount } = classifyTransaction(tx);
 
                   return (
                     <div
@@ -839,10 +858,10 @@ const AdminBalanceManagement = () => {
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ${
-                          isTopup ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'
+                          isTopup ? 'bg-emerald-500/10 text-emerald-500' : isExpense ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'
                         }`}>
                           <span className="material-symbols-outlined text-[18px]">
-                            {isTopup ? 'add' : 'payments'}
+                            {isTopup ? 'add' : isExpense ? 'payments' : 'local_laundry_service'}
                           </span>
                         </div>
                         <div className="min-w-0">
@@ -867,7 +886,7 @@ const AdminBalanceManagement = () => {
 
                       <div className="flex items-center gap-2 shrink-0">
                         <div className={`text-xs font-black ${isTopup ? 'text-emerald-500' : 'text-red-500'}`}>
-                          {isTopup ? `+${tx.amount}` : `-${tx.amount}`}
+                          {isTopup ? `+${absAmount}` : `-${absAmount}`}
                         </div>
 
                         {/* Sil Butonu */}

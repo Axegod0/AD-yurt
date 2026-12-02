@@ -181,12 +181,16 @@ const AdminAnnouncements = () => {
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase
+      const { data: deleted, error } = await supabase
         .from('announcements')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .select();
 
       if (error) throw error;
+      if (!deleted || deleted.length === 0) {
+        throw new Error('Duyuru silinemedi. Yönetici silme yetkisini kontrol edin.');
+      }
       fetchAnnouncements();
     } catch (err) {
       alert('Silme işlemi başarısız: ' + err.message);
@@ -196,12 +200,16 @@ const AdminAnnouncements = () => {
   // Duyuru Aktif/Pasif Değiştirme
   const handleToggleActive = async (ann) => {
     try {
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('announcements')
         .update({ is_active: !ann.is_active })
-        .eq('id', ann.id);
+        .eq('id', ann.id)
+        .select();
 
       if (error) throw error;
+      if (!updated || updated.length === 0) {
+        throw new Error('Duyuru güncellenemedi. Yönetici yetkisini kontrol edin.');
+      }
       fetchAnnouncements();
     } catch (err) {
       alert('Durum güncellenemedi: ' + err.message);
