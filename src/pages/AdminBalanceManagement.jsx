@@ -22,10 +22,11 @@ const AdminBalanceManagement = () => {
   const [expenseReason, setExpenseReason] = useState('');
   const [expenseAccount, setExpenseAccount] = useState('Nakit Kasa'); // 'Nakit Kasa', 'Banka / Havale', 'Muhasebeye Teslim', 'Diğer'
 
-  // Drawer (Çekmece) State
+  // Drawer (Çekmece) & Ana Liste Filtre State
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerSearch, setDrawerSearch] = useState('');
-  const [drawerFilter, setDrawerFilter] = useState('all'); // 'all', 'topup', 'expense'
+  const [drawerFilter, setDrawerFilter] = useState('all'); // 'all', 'topup', 'expense', 'lost'
+  const [recentFilter, setRecentFilter] = useState('all'); // 'all', 'topup', 'expense'
 
   // Toast
   const [toastMessage, setToastMessage] = useState(null);
@@ -379,7 +380,10 @@ const AdminBalanceManagement = () => {
           </div>
 
           {/* 2. Toplam Gelir (Yüklenen) */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+          <div
+            onClick={() => { setDrawerFilter('topup'); setIsDrawerOpen(true); }}
+            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-[#C5A059]/50 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+          >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
                 TOPLAM GELİR
@@ -395,7 +399,10 @@ const AdminBalanceManagement = () => {
           </div>
 
           {/* 3. Toplam Giderler */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+          <div
+            onClick={() => { setDrawerFilter('expense'); setIsDrawerOpen(true); }}
+            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-red-500/50 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+          >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
                 TOPLAM GİDER
@@ -411,7 +418,10 @@ const AdminBalanceManagement = () => {
           </div>
 
           {/* 4. Kayıp Eşya Gelirleri (YENİ PANEL) */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 shadow-sm">
+          <div
+            onClick={() => { setDrawerFilter('lost'); setIsDrawerOpen(true); }}
+            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-pink-500/50 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+          >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
                 KAYIP EŞYA GELİRİ
@@ -670,16 +680,87 @@ const AdminBalanceManagement = () => {
                   )}
                 </button>
               </div>
+
+              {/* Kayıtlı Kasa Giderleri Listesi */}
+              {(() => {
+                const expenseList = transactions.filter(t => classifyTransaction(t).isExpense);
+                return (
+                  <div className="pt-4 mt-4 border-t border-slate-200 dark:border-white/10 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                        Kayıtlı Kasa Giderleri ({expenseList.length})
+                      </span>
+                      <span className="text-xs font-black text-red-500">
+                        Toplam: -{toplamGider.toLocaleString('tr-TR')} Coin
+                      </span>
+                    </div>
+                    {expenseList.length === 0 ? (
+                      <p className="text-xs text-slate-400 py-2">Henüz kayıtlı gider bulunmuyor.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        {expenseList.map(tx => {
+                          const { absAmount } = classifyTransaction(tx);
+                          return (
+                            <div key={tx.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#07090e] border border-slate-200/80 dark:border-white/5">
+                              <div className="min-w-0 pr-2">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                  {tx.description || 'Kasa Gideri'}
+                                </div>
+                                <div className="text-[10px] text-slate-400 mt-0.5">
+                                  {new Date(tx.created_at).toLocaleString('tr-TR')}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-xs font-black text-red-500">-{absAmount} Coin</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTransaction(tx)}
+                                  title="Gideri Sil"
+                                  className="w-7 h-7 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white flex items-center justify-center transition-all active:scale-95"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">delete</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </form>
           )}
         </div>
 
         {/* Son İşlemler & Çekmece Butonu */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Son Kasa Hareketleri (Son 5)
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Son Kasa Hareketleri
+              </h3>
+              <div className="flex items-center gap-1">
+                {[
+                  { id: 'all', label: 'Tümü' },
+                  { id: 'topup', label: 'Gelir' },
+                  { id: 'expense', label: 'Gider' }
+                ].map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setRecentFilter(f.id)}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                      recentFilter === f.id
+                        ? 'bg-[#C5A059] text-slate-950 font-black'
+                        : 'bg-slate-200/70 dark:bg-white/5 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <button
               onClick={() => setIsDrawerOpen(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-[#C5A059]/30 text-[#C5A059] text-xs font-bold transition-all active:scale-95"
@@ -690,13 +771,25 @@ const AdminBalanceManagement = () => {
           </div>
 
           {/* Son 5 İşlem Listesi */}
-          {transactions.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400 bg-white dark:bg-[#0e1422] rounded-2xl border border-slate-200 dark:border-white/10">
-              Henüz işlem kaydı bulunmuyor.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {transactions.slice(0, 5).map(tx => {
+          {(() => {
+            const visibleRecent = transactions.filter(tx => {
+              const { isTopup, isExpense } = classifyTransaction(tx);
+              if (recentFilter === 'topup') return isTopup;
+              if (recentFilter === 'expense') return isExpense;
+              return true;
+            }).slice(0, 5);
+
+            if (visibleRecent.length === 0) {
+              return (
+                <div className="p-6 text-center text-xs text-slate-400 bg-white dark:bg-[#0e1422] rounded-2xl border border-slate-200 dark:border-white/10">
+                  Bu filtrede işlem kaydı bulunmuyor.
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-2">
+                {visibleRecent.map(tx => {
                 const { isTopup, isExpense, absAmount } = classifyTransaction(tx);
 
                 return (
@@ -758,7 +851,8 @@ const AdminBalanceManagement = () => {
                 );
               })}
             </div>
-          )}
+            );
+          })()}
         </div>
       </main>
 

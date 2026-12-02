@@ -179,7 +179,7 @@ const LostLaundry = () => {
               <span className="material-symbols-outlined text-[28px]">search_off</span>
             </div>
             <h3 className="font-bold text-sm text-slate-800 dark:text-white mb-1">{t('noItemsFound')}</h3>
-            <p className="text-xs text-slate-400 max-w-xs">Diğer kategorileri kontrol edebilir veya idareye danışabilirsiniz.</p>
+            <p className="text-xs text-slate-400 max-w-xs">{t('lostLaundryEmptyHint')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3.5 pb-12">
@@ -200,7 +200,7 @@ const LostLaundry = () => {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
-                      {item.category}
+                      {t(item.category)}
                     </div>
                     {isClaimed && (
                       <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center">
@@ -220,29 +220,32 @@ const LostLaundry = () => {
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">{t('penaltyFee')}</span>
-                        <span className="text-xs font-black text-[#C5A059]">{item.penalty_fee || 25} AD</span>
+                    <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-1.5">
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider leading-none">{t('penaltyFee')}</span>
+                        <span className="text-xs font-black text-[#C5A059] mt-0.5 whitespace-nowrap">{item.penalty_fee || 25} AD</span>
                       </div>
 
                       <button
                         onClick={() => handleClaim(item)}
                         disabled={isClaimed || isProcessing}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 transition-all ${
+                        className={`px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 transition-all ${
                           isClaimed 
                             ? 'bg-slate-100 dark:bg-white/5 text-slate-400 cursor-not-allowed'
-                            : 'bg-[#C5A059] hover:bg-[#b8934a] text-white shadow-sm active:scale-95'
+                            : 'bg-gradient-to-r from-[#D4AF37] to-[#C5A059] hover:brightness-105 text-slate-950 shadow-sm active:scale-95'
                         }`}
                       >
                         {isProcessing ? (
                           <span>...</span>
                         ) : isClaimed ? (
-                          <span>Teslim</span>
+                          <>
+                            <span className="material-symbols-outlined text-[12px]">check_circle</span>
+                            <span>{t('deliveredShort')}</span>
+                          </>
                         ) : (
                           <>
+                            <span className="material-symbols-outlined text-[12px]">lock_open</span>
                             <span>{t('claimAndPay')}</span>
-                            <span className="material-symbols-outlined text-[13px]">lock_open</span>
                           </>
                         )}
                       </button>

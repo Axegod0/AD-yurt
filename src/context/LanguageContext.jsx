@@ -96,7 +96,27 @@ export const translations = {
     skipTour: 'Turu Atla',
     nextStep: 'Sonraki Adım',
     prevStep: 'Önceki',
-    startApp: 'Uygulamayı Başlat'
+    startApp: 'Uygulamayı Başlat',
+
+    // Kayıp Çamaşır Sayfası
+    lostLaundryTitle: 'Kayıp Çamaşır',
+    lostLaundrySub: 'Çamaşırhanede unutulan veya karışan eşyalar burada listelenir. Ceza bedelini ödeyerek eşyanızı idareden teslim alabilirsiniz.',
+    all: 'Tümü',
+    boxer: 'İç Çamaşırı',
+    socks: 'Çorap',
+    tshirt: 'Tişört',
+    shirt: 'Gömlek',
+    pants: 'Pantolon',
+    towel: 'Havlu',
+    other: 'Diğer',
+    penaltyFee: 'Ceza',
+    claimAndPay: 'Teslim Al',
+    alreadyClaimed: 'Teslim Alındı',
+    noItemsFound: 'Kayıp Eşya Bulunamadı',
+    lostLaundryEmptyHint: 'Diğer kategorileri kontrol edebilir veya idareye danışabilirsiniz.',
+    insufficientBalance: 'Yetersiz bakiye. Lütfen önce AD Coin yükleyiniz.',
+    claimSuccess: 'Ceza bedeli ödendi! Eşyanızı idareden teslim alabilirsiniz.',
+    deliveredShort: 'Teslim'
   },
 
   en: {
@@ -178,7 +198,27 @@ export const translations = {
     skipTour: 'Skip Tour',
     nextStep: 'Next Step',
     prevStep: 'Previous',
-    startApp: 'Get Started'
+    startApp: 'Get Started',
+
+    // Lost Laundry Page
+    lostLaundryTitle: 'Lost Laundry',
+    lostLaundrySub: 'Forgotten or mixed laundry items are listed here. Pay the penalty fee to claim your item from the administration.',
+    all: 'All',
+    boxer: 'Underwear',
+    socks: 'Socks',
+    tshirt: 'T-Shirt',
+    shirt: 'Shirt',
+    pants: 'Pants',
+    towel: 'Towel',
+    other: 'Other',
+    penaltyFee: 'Fee',
+    claimAndPay: 'Claim',
+    alreadyClaimed: 'Claimed',
+    noItemsFound: 'No Items Found',
+    lostLaundryEmptyHint: 'Check other categories or contact the dorm administration.',
+    insufficientBalance: 'Insufficient balance. Please top up AD Coin first.',
+    claimSuccess: 'Penalty paid! You can collect your item from the administration.',
+    deliveredShort: 'Claimed'
   },
 
   ar: {
@@ -260,7 +300,27 @@ export const translations = {
     skipTour: 'تخطي الجولة',
     nextStep: 'الخطوة التالية',
     prevStep: 'السابق',
-    startApp: 'بدء الاستخدام'
+    startApp: 'بدء الاستخدام',
+
+    // صفحة الغسيل المفقود
+    lostLaundryTitle: 'الغسيل المفقود',
+    lostLaundrySub: 'تُعرض هنا الملابس المنسية أو المختلطة في المغسلة. يمكنك دفع الغرامة واستلام أغراضك من الإدارة.',
+    all: 'الكل',
+    boxer: 'ملابس داخلية',
+    socks: 'جوارب',
+    tshirt: 'تيشيرت',
+    shirt: 'قميص',
+    pants: 'بنطال',
+    towel: 'منشفة',
+    other: 'أخرى',
+    penaltyFee: 'الغرامة',
+    claimAndPay: 'استلام',
+    alreadyClaimed: 'تم الاستلام',
+    noItemsFound: 'لم يتم العثور على أغراض',
+    lostLaundryEmptyHint: 'تحقق من الفئات الأخرى أو تواصل مع الإدارة.',
+    insufficientBalance: 'الرصيد غير كافٍ. يرجى شحن عملات AD أولاً.',
+    claimSuccess: 'تم دفع الغرامة! يمكنك استلام أغراضك من الإدارة.',
+    deliveredShort: 'مُسلّم'
   },
 
   hi: {
@@ -342,7 +402,27 @@ export const translations = {
     skipTour: 'टूर छोड़ें',
     nextStep: 'अगला कदम',
     prevStep: 'पिछला',
-    startApp: 'आरंभ करें'
+    startApp: 'आरंभ करें',
+
+    // खोए हुए कपड़े
+    lostLaundryTitle: 'खोए हुए कपड़े',
+    lostLaundrySub: 'लॉन्ड्री में छूटे या मिले कपड़े यहाँ सूचीबद्ध हैं। जुर्माना भरकर आप प्रशासन से अपना सामान ले सकते हैं।',
+    all: 'सभी',
+    boxer: 'अंडरवियर',
+    socks: 'मोज़े',
+    tshirt: 'टी-शर्ट',
+    shirt: 'शर्ट',
+    pants: 'पैंट',
+    towel: 'तौलिया',
+    other: 'अन्य',
+    penaltyFee: 'जुर्माना',
+    claimAndPay: 'लें',
+    alreadyClaimed: 'प्राप्त',
+    noItemsFound: 'कोई सामान नहीं मिला',
+    lostLaundryEmptyHint: 'अन्य श्रेणियाँ देखें या छात्रावास प्रशासन से संपर्क करें।',
+    insufficientBalance: 'अपर्याप्त शेष। कृपया पहले AD कॉइन लोड करें।',
+    claimSuccess: 'जुर्माना भरा गया! आप प्रशासन से अपना सामान ले सकते हैं।',
+    deliveredShort: 'प्राप्त'
   },
 
   ru: {
@@ -424,7 +504,27 @@ export const translations = {
     skipTour: 'Пропустить',
     nextStep: 'Далее',
     prevStep: 'Назад',
-    startApp: 'Начать'
+    startApp: 'Начать',
+
+    // Потерянные вещи
+    lostLaundryTitle: 'Потерянные вещи',
+    lostLaundrySub: 'Здесь отображаются забытые вещи из прачечной. Оплатите штраф и заберите вещь у администрации.',
+    all: 'Все',
+    boxer: 'Бельё',
+    socks: 'Носки',
+    tshirt: 'Футболка',
+    shirt: 'Рубашка',
+    pants: 'Брюки',
+    towel: 'Полотенце',
+    other: 'Другое',
+    penaltyFee: 'Штраф',
+    claimAndPay: 'Забрать',
+    alreadyClaimed: 'Забрано',
+    noItemsFound: 'Вещи не найдены',
+    lostLaundryEmptyHint: 'Проверьте другие категории или обратитесь к администрации.',
+    insufficientBalance: 'Недостаточно средств. Пожалуйста, пополните AD Coin.',
+    claimSuccess: 'Штраф оплачен! Вы можете забрать вещь у администрации.',
+    deliveredShort: 'Выдано'
   }
 };
 
