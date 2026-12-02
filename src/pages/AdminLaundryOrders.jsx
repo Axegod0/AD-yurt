@@ -439,8 +439,8 @@ const AdminLaundryOrders = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-tight">Yumuşatıcı</span>
-                        <span className={`block truncate ${hasOwnDetergent ? 'font-black text-emerald-600 dark:text-emerald-400' : 'font-extrabold text-slate-900 dark:text-white'}`}>
-                          {hasOwnDetergent ? 'SADECE KENDİ YUMUŞATICISI' : (order.softener || order.detergent_type || 'Yok')}
+                        <span className="font-extrabold text-slate-900 dark:text-white block truncate">
+                          {order.softener || order.detergent_type || 'Yok'}
                         </span>
                       </div>
                     </div>
@@ -448,16 +448,11 @@ const AdminLaundryOrders = () => {
 
                   {/* Kendi Deterjanı Uyarısı (Sepette Deterjan Varsa) */}
                   {hasOwnDetergent && (
-                    <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 flex items-center gap-2.5 text-emerald-700 dark:text-emerald-300">
+                    <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-300">
                       <span className="material-symbols-outlined text-[20px] text-emerald-500 shrink-0">cleaning_services</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-black uppercase tracking-wide leading-tight">
-                          KENDİ DETERJANI • SADECE KENDİ YUMUŞATICISI (7 AD Coin)
-                        </div>
-                        <div className="text-[11px] font-bold opacity-95 leading-snug mt-0.5">
-                          Talebe sepete kendi deterjanını bırakmıştır. Yurt deterjanı / yumuşatıcısı eklemeyin.
-                        </div>
-                      </div>
+                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider">
+                        KENDİ DETERJANI
+                      </span>
                     </div>
                   )}
 

@@ -382,7 +382,7 @@ const LaundryStep4 = () => {
                   Yurt deterjanı yerine benim sepete bıraktığım deterjan kullanılsın
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
-                  15 AD yerine 7 AD Coin
+                  15 AD Coin yerine 7 AD Coin
                 </span>
               </div>
               <span className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">

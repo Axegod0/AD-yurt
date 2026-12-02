@@ -372,7 +372,7 @@ const AdminBalanceManagement = () => {
               <span className="material-symbols-outlined text-emerald-500 text-[18px]">account_balance_wallet</span>
             </div>
             <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
-              {netKasa.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">TL / Coin</span>
+              {netKasa.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">AD Coin</span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
               Giderler düşürülmüş net kasa
@@ -609,7 +609,7 @@ const AdminBalanceManagement = () => {
               {/* Tutar */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Gider Tutarı (AD Coin Karşılığı / TL) <span className="text-red-500">*</span>
+                  Gider Tutarı (AD Coin) <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"

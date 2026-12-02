@@ -53,7 +53,7 @@ const UserGuide = () => {
       title: '2. Adım: Yıkama Programı & Fiyat Farkları',
       badge: 'MOD SEÇİMİ',
       subtitle: 'İhtiyacınıza uygun programı seçersiniz. Hızlı yıkama ile standart programlar arasında fiyat farkı vardır.',
-      instruction: '15 Dk Kısa program 7 TL (Coin) iken, pamuklu ve sentetik 15 Coin\'dir.',
+      instruction: '15 Dk Kısa program 7 AD Coin iken, pamuklu ve sentetik 15 AD Coin\'dir.',
       icon: 'tune',
       actionLabel: 'Programı Seç',
       visual: (
@@ -63,7 +63,7 @@ const UserGuide = () => {
               <span className="material-symbols-outlined text-[#C5A059]">timer</span>
               <strong className="text-slate-900 dark:text-white">15 DK KISA PROGRAM</strong>
             </div>
-            <span className="text-xs font-black text-[#C5A059]">7 AD Coin (TL)</span>
+            <span className="text-xs font-black text-[#C5A059]">7 AD Coin</span>
           </div>
           <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-between opacity-60">
             <div className="flex items-center gap-2">
@@ -79,26 +79,26 @@ const UserGuide = () => {
       title: '3. Adım: Yumuşatıcı ve Koku Seçimi',
       badge: 'YUMUŞATICI',
       subtitle: 'Yurt otomatından yumuşatıcı seçebilir, kendi ürününüzü kullanabilir veya istemeyebilirsiniz.',
-      instruction: 'Yumoş (+5 TL), Detax (+3 TL), Kendi Yumuşatıcım (0 TL) veya İstemiyorum (0 TL).',
+      instruction: 'Yumoş (+5 AD Coin), Detax (+3 AD Coin), Kendi Yumuşatıcım (0 AD Coin) veya İstemiyorum (0 AD Coin).',
       icon: 'spa',
       actionLabel: 'Yumuşatıcıyı Seç',
       visual: (
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="p-2.5 rounded-xl border-2 border-[#C5A059] bg-amber-500/10">
             <span className="block font-bold">🌸 Yumoş Yumuşatıcı</span>
-            <span className="text-[#C5A059] font-black text-[10px]">+5 TL (Coin)</span>
+            <span className="text-[#C5A059] font-black text-[10px]">+5 AD Coin</span>
           </div>
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
             <span className="block font-bold">💧 Detax Yumuşatıcı</span>
-            <span className="text-[#C5A059] font-black text-[10px]">+3 TL (Coin)</span>
+            <span className="text-[#C5A059] font-black text-[10px]">+3 AD Coin</span>
           </div>
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
             <span className="block font-bold">🧴 Kendi Yumuşatıcım</span>
-            <span className="text-emerald-500 font-bold text-[10px]">0 TL</span>
+            <span className="text-emerald-500 font-bold text-[10px]">0 AD Coin</span>
           </div>
           <div className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
             <span className="block font-bold">🚫 İstemiyorum</span>
-            <span className="text-slate-400 font-bold text-[10px]">0 TL</span>
+            <span className="text-slate-400 font-bold text-[10px]">0 AD Coin</span>
           </div>
         </div>
       )
