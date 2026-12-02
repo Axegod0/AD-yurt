@@ -350,6 +350,9 @@ const AdminLaundryOrders = () => {
             {filteredOrders.map((order, index) => {
               const isPending = order.status === 'pending';
               const isWashing = order.status === 'active' || order.status === 'washing';
+              const hasOwnDetergent =
+                (order.mode || '').includes('Kendi Deterjanı') ||
+                (order.progress_label || '').includes('Kendi Deterjanı');
 
               return (
                 <div
@@ -442,6 +445,21 @@ const AdminLaundryOrders = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* Kendi Deterjanı Uyarısı (Sepette Deterjan Varsa) */}
+                  {hasOwnDetergent && (
+                    <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 flex items-center gap-2.5 text-emerald-700 dark:text-emerald-300">
+                      <span className="material-symbols-outlined text-[20px] text-emerald-500 shrink-0">cleaning_services</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black uppercase tracking-wide leading-tight">
+                          Kendi Deterjanı Kullanılacak (7 TL Tarife)
+                        </div>
+                        <div className="text-[11px] font-medium opacity-90 leading-snug mt-0.5">
+                          Talebe sepete kendi deterjanını bırakmıştır. Yurt deterjanı eklemeyin.
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Alt İşlem Butonları */}
                   <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">

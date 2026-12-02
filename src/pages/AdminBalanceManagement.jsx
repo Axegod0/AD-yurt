@@ -73,7 +73,7 @@ const AdminBalanceManagement = () => {
         .order('created_at', { ascending: false })
         .range(0, 4999);
 
-      if (txData) setTransactions(txData);
+      if (txData) setTransactions(txData.filter(t => t.type !== 'password_changed'));
 
       // Fetch claimed lost items for penalty revenue
       const { data: lostItemsData } = await supabase

@@ -8,18 +8,27 @@ const LaundryStep4 = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [balance, setBalance] = useState(0);
+  const [useOwnDetergent, setUseOwnDetergent] = useState(false);
 
   const selectedStation = localStorage.getItem('laundry_selected_station') || 'İstasyon 04';
-  const selectedProgram = JSON.parse(localStorage.getItem('laundry_selected_program') || '{"name":"Günlük Pamuklu","temp":"40°C","time":"45 Dk","price":18}');
-  const selectedSoftener = JSON.parse(localStorage.getItem('laundry_softener') || '{"type":"yumos","name":"Yumoş Yumuşatıcı","cost":5}');
+  const selectedProgram = JSON.parse(localStorage.getItem('laundry_selected_program') || '{"name":"Günlük Pamuklu","temp":"40°C","time":"45 Dk","price":15}');
+  const selectedSoftener = JSON.parse(localStorage.getItem('laundry_softener') || '{"type":"none","name":"İstemiyorum","cost":0}');
   
   const currentBasketCost = selectedProgram.price + selectedSoftener.cost;
   const currentBasket = { station: selectedStation, program: selectedProgram, softener: selectedSoftener, cost: currentBasketCost };
 
-  const previousBaskets = JSON.parse(localStorage.getItem('laundry_baskets') || '[]');
+  const [previousBaskets, setPreviousBaskets] = useState(() => JSON.parse(localStorage.getItem('laundry_baskets') || '[]'));
   const allBaskets = [...previousBaskets, currentBasket];
-  
-  const totalCost = allBaskets.reduce((acc, b) => acc + b.cost, 0);
+
+  // Kendi deterjanı seçiliyse program ücreti 15 TL yerine 7 TL (sadece su & elektrik) olur
+  const getBasketEffectiveCost = (basket) => {
+    const programPrice = useOwnDetergent ? Math.min(basket.program.price, 7) : basket.program.price;
+    return programPrice + (basket.softener?.cost || 0);
+  };
+
+  const originalTotalCost = allBaskets.reduce((acc, b) => acc + b.cost, 0);
+  const totalCost = allBaskets.reduce((acc, b) => acc + getBasketEffectiveCost(b), 0);
+  const detergentDiscount = Math.max(0, originalTotalCost - totalCost);
 
   useEffect(() => {
     const fetchBalance = async () => {
@@ -72,16 +81,19 @@ const LaundryStep4 = () => {
       if (rpcError) throw new Error(rpcError.message || 'Ödeme işlemi başarısız oldu.');
 
       // 3. Create laundry orders for all baskets
-      const orderInserts = allBaskets.map(basket => ({
-        user_id: user.id,
-        status: 'pending',
-        station: basket.station,
-        mode: basket.program.name,
-        softener: basket.softener.name || (basket.softener.type === 'yumos' ? 'Yumoş Yumuşatıcı' : basket.softener.type === 'detax' ? 'Detax Yumuşatıcı' : basket.softener.type === 'self' ? 'Kendi Ürünüm' : 'Yok'),
-        cost: basket.cost,
-        progress_label: 'Sıra Bekliyor',
-        time_left: `Sırada`
-      }));
+      const orderInserts = allBaskets.map(basket => {
+        const effectiveCost = getBasketEffectiveCost(basket);
+        return {
+          user_id: user.id,
+          status: 'pending',
+          station: basket.station,
+          mode: useOwnDetergent ? `${basket.program.name} (Kendi Deterjanı)` : basket.program.name,
+          softener: basket.softener.name || (basket.softener.type === 'yumos' ? 'Yumoş Yumuşatıcı' : basket.softener.type === 'detax' ? 'Detax Yumuşatıcı' : basket.softener.type === 'self' ? 'Kendi Ürünüm' : 'Yok'),
+          cost: effectiveCost,
+          progress_label: useOwnDetergent ? 'Sıra Bekliyor • Kendi Deterjanı' : 'Sıra Bekliyor',
+          time_left: `Sırada`
+        };
+      });
 
       await supabase.from('laundry_orders').insert(orderInserts);
 
@@ -117,14 +129,18 @@ const LaundryStep4 = () => {
   };
 
   const handleRemoveBasket = (indexToRemove) => {
-    const updatedBaskets = allBaskets.filter((_, idx) => idx !== indexToRemove);
-    if (updatedBaskets.length === 0) {
-      localStorage.removeItem('laundry_baskets');
-      navigate('/laundry');
-    } else {
-      localStorage.setItem('laundry_baskets', JSON.stringify(updatedBaskets));
-      setAllBaskets(updatedBaskets);
+    if (indexToRemove === allBaskets.length - 1) {
+      if (previousBaskets.length === 0) {
+        localStorage.removeItem('laundry_baskets');
+        navigate('/laundry');
+      } else {
+        navigate(-1);
+      }
+      return;
     }
+    const updatedPrev = previousBaskets.filter((_, idx) => idx !== indexToRemove);
+    localStorage.setItem('laundry_baskets', JSON.stringify(updatedPrev));
+    setPreviousBaskets(updatedPrev);
   };
 
   return (
@@ -251,7 +267,7 @@ const LaundryStep4 = () => {
                   <span className="font-label-md text-label-md text-slate-600 dark:text-slate-300 font-medium">Sepet Ara Toplamı</span>
                   <div className="flex items-center gap-1.5 text-amber-900 dark:text-[#C5A059]">
                     <img alt="AD Coin" className="w-4 h-4 object-contain brightness-0 invert opacity-60 dark:opacity-100" style={{ filter: 'brightness(0) saturate(100%) invert(80%) sepia(35%) saturate(760%) hue-rotate(352deg) brightness(97%) contrast(93%)' }} src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUeSH1vw1vxBodoRvkLk8rz0sHjz7dl6PHTd8cHSFdD_WTFnA5bTXgyTAab-c1PRv-uyHV2u5Z4i71b9RDXShsvOWQWBLuFlC4d7fOlSGg7E5htsxjLhR5i6KiVmYRg8N0tmVS9gNGLZ-Eb0tPG3HXVWw57ulN38_Lk3qYnxUrXkKMsJ4oXxlOVQ-JGbR3W7KzI1kV_vE0GxZvajAWsdlEpwFqz0460V4YEJW_reqo-RAAFHhf19IHuK9u-DdC8cDPy-E" />
-                    <span className="font-headline-sm text-headline-sm font-bold">{basket.cost} AD Coin</span>
+                    <span className="font-headline-sm text-headline-sm font-bold">{getBasketEffectiveCost(basket)} AD Coin</span>
                   </div>
                 </div>
               </div>
@@ -293,8 +309,18 @@ const LaundryStep4 = () => {
               <div className="flex flex-col space-y-3 relative z-10">
                 <div className="flex items-center justify-between text-body-sm font-body-sm pb-3 border-b border-white/5">
                   <span className="text-slate-300">Sepet Toplamı ({allBaskets.length} Yıkama)</span>
-                  <span className="text-white font-semibold">{totalCost} AD Coin</span>
+                  <span className="text-white font-semibold">{originalTotalCost} AD Coin</span>
                 </div>
+
+                {useOwnDetergent && detergentDiscount > 0 && (
+                  <div className="flex items-center justify-between text-body-sm font-body-sm pb-3 border-b border-white/5">
+                    <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px]">cleaning_services</span>
+                      Kendi Deterjanım (Sadece Su & Elektrik)
+                    </span>
+                    <span className="text-emerald-400 font-bold">-{detergentDiscount} AD Coin</span>
+                  </div>
+                )}
                 
                 <div className="flex items-center justify-between pt-1">
                   <div className="flex flex-col">
@@ -333,20 +359,34 @@ const LaundryStep4 = () => {
 
 
 
-          {/* Notification Option Checkbox */}
-          <label className="flex items-start gap-3 select-none cursor-pointer bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 p-3.5 rounded-2xl shadow-sm transition-colors hover:bg-slate-50 dark:hover:bg-white/5 mt-4">
+          {/* Kendi Deterjanım Onay Kutusu (15 TL yerine 7 TL) */}
+          <label className={`flex items-start gap-3 select-none cursor-pointer border p-4 rounded-2xl shadow-sm transition-all mt-4 ${
+            useOwnDetergent
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-500/50'
+              : 'bg-white dark:bg-[#0f1523] border-slate-200/90 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+          }`}>
             <div className="relative flex items-center justify-center mt-0.5">
-              <input defaultChecked className="peer sr-only" type="checkbox" />
-              <div className="w-5 h-5 rounded-md border border-slate-300 dark:border-white/20 bg-white dark:bg-black flex items-center justify-center peer-checked:bg-[#C5A059] peer-checked:border-[#C5A059] transition-all">
-                <span className="material-symbols-outlined text-[16px] text-white font-bold">check</span>
+              <input
+                checked={useOwnDetergent}
+                onChange={(e) => setUseOwnDetergent(e.target.checked)}
+                className="peer sr-only"
+                type="checkbox"
+              />
+              <div className="w-5 h-5 rounded-md border border-slate-300 dark:border-white/20 bg-white dark:bg-black flex items-center justify-center peer-checked:bg-emerald-500 peer-checked:border-emerald-500 transition-all">
+                <span className={`material-symbols-outlined text-[16px] text-white font-bold ${useOwnDetergent ? 'opacity-100' : 'opacity-0'}`}>check</span>
               </div>
             </div>
-            <div className="flex flex-col">
-              <span className="font-body-md text-body-md text-[#0F172A] dark:text-white font-medium leading-snug">
-                Yıkama bitimine 5 dakika kala SMS & anlık bildirim gönder
-              </span>
-              <span className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400">
-                Sepetinizi bekletmeden teslim almanız için hatırlatıcı kurulur.
+            <div className="flex flex-col flex-1">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="font-body-md text-body-md text-[#0F172A] dark:text-white font-bold leading-snug">
+                  Yurt deterjanı yerine benim sepete bıraktığım deterjan kullanılsın
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
+                  15 TL yerine 7 TL
+                </span>
+              </div>
+              <span className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                Onaylarsanız yurt deterjanı kullanılmaz; sadece su ve elektrik bedeli olarak program ücreti 7 AD Coin olarak hesaplanır.
               </span>
             </div>
           </label>
