@@ -90,13 +90,13 @@ const Login = () => {
             {/* Institutional Identity & Brand Insignia */}
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-3 flex items-center justify-center">
-                <img alt="Ali Dayı Öğrenci Yurdu Amblemi" className="relative w-24 h-20 object-contain drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA47AtkBXEDbmIiYFTWjJLOxrAUZHu1XYX2zNcYFNg5Ej5K-g_wkpXQr5WNCN7e56rQOhphINeICt7209ldOLn-AsEGq4YQ9gdvLug0ca-hxmgAv4jYzFfu-4XWd8u1lo-e_fThWQX4F984GcLrVNiy61S6s-2uyAqajyNG-u97ELe-1TVDr6RfkaFii7zAGjQZCrHGL_ZWmgFOOYN1kUQVkv_Wl8afM9VHwTn5u1gTMXUS5tiHB48zNdpRc47wwYne8ng" />
+                <img alt="AD Amblemi" className="relative w-24 h-20 object-contain drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA47AtkBXEDbmIiYFTWjJLOxrAUZHu1XYX2zNcYFNg5Ej5K-g_wkpXQr5WNCN7e56rQOhphINeICt7209ldOLn-AsEGq4YQ9gdvLug0ca-hxmgAv4jYzFfu-4XWd8u1lo-e_fThWQX4F984GcLrVNiy61S6s-2uyAqajyNG-u97ELe-1TVDr6RfkaFii7zAGjQZCrHGL_ZWmgFOOYN1kUQVkv_Wl8afM9VHwTn5u1gTMXUS5tiHB48zNdpRc47wwYne8ng" />
               </div>
               <h1 className="text-[19px] font-bold tracking-[0.16em] text-[#0F172A] uppercase text-center leading-tight">
-                ALİ DAYI ÖĞRENCİ YURDU
+                ALİ DAYI
               </h1>
               <p className="text-[12px] font-medium tracking-wider text-slate-500 mt-1 uppercase">
-                Öğrenci Giriş Portalı
+                Talebe Giriş Portalı
               </p>
               
               {/* Motto Badge */}
@@ -157,7 +157,7 @@ const Login = () => {
                 {/* Input Field 2: Password */}
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[12px] font-semibold text-slate-700 flex items-center justify-between" htmlFor="password">
-                    <span>Kurumsal Şifre</span>
+                    <span>Şifre</span>
                   </label>
                   <div className="relative flex items-center">
                     <span className="material-symbols-outlined absolute left-3.5 text-[#C5A059] pointer-events-none text-[20px]">
@@ -185,16 +185,6 @@ const Login = () => {
                   </div>
                 </div>
                 
-                {/* Administrative Security Note */}
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/50 flex items-start gap-2.5">
-                  <span className="material-symbols-outlined text-[#C5A059] text-[18px] shrink-0 mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>
-                    info
-                  </span>
-                  <p className="text-[12px] text-slate-600 leading-snug">
-                    İlk şifreniz yurt idaresi tarafından tanımlanan varsayılan paroladır.
-                  </p>
-                </div>
-
                 {/* Beni Hatırla Seçeneği */}
                 <div className="flex items-center justify-between px-1">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -229,7 +219,7 @@ const Login = () => {
             <span className="material-symbols-outlined text-[15px] text-[#C5A059]" style={{ fontVariationSettings: "'FILL' 1" }}>
               verified_user
             </span>
-            <span>Ali Dayı Öğrenci Yurdu Bilgi İşlem</span>
+            <span>AD Talebe Platformu</span>
             <span className="text-slate-300">•</span>
             <span className="text-slate-500 font-semibold text-[10px] tracking-wider uppercase">SSL 256-BİT</span>
           </div>

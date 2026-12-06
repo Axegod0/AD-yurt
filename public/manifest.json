@@ -1,7 +1,7 @@
 {
   "name": "Ali Dayı Yurdu",
   "short_name": "AD Yurdu",
-  "description": "Ali Dayı Öğrenci Yurdu Portalı",
+  "description": "AD Talebe & Çamaşırhane Platformu",
   "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#08102b",

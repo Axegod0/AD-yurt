@@ -239,7 +239,7 @@ const AnnouncementsPage = () => {
             </button>
             <div className="flex items-center gap-1.5 text-center">
               <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 text-[14px]">shield</span>
-              <p className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400">Yurt idaresi tarafından yayınlanan tüm resmi duyurular burada arşivlenir.</p>
+              <p className="font-body-sm text-body-sm text-slate-500 dark:text-slate-400">Yayınlanan tüm duyurular ve bildirimler burada arşivlenir.</p>
             </div>
           </section>
         </div>

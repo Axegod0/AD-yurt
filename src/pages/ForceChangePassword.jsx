@@ -104,7 +104,7 @@ const ForceChangePassword = () => {
             {/* Institutional Identity & Brand Insignia */}
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-3 flex items-center justify-center">
-                <img alt="Ali Dayı Öğrenci Yurdu Amblemi" className="relative w-24 h-20 object-contain drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA47AtkBXEDbmIiYFTWjJLOxrAUZHu1XYX2zNcYFNg5Ej5K-g_wkpXQr5WNCN7e56rQOhphINeICt7209ldOLn-AsEGq4YQ9gdvLug0ca-hxmgAv4jYzFfu-4XWd8u1lo-e_fThWQX4F984GcLrVNiy61S6s-2uyAqajyNG-u97ELe-1TVDr6RfkaFii7zAGjQZCrHGL_ZWmgFOOYN1kUQVkv_Wl8afM9VHwTn5u1gTMXUS5tiHB48zNdpRc47wwYne8ng" />
+                <img alt="AD Amblemi" className="relative w-24 h-20 object-contain drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA47AtkBXEDbmIiYFTWjJLOxrAUZHu1XYX2zNcYFNg5Ej5K-g_wkpXQr5WNCN7e56rQOhphINeICt7209ldOLn-AsEGq4YQ9gdvLug0ca-hxmgAv4jYzFfu-4XWd8u1lo-e_fThWQX4F984GcLrVNiy61S6s-2uyAqajyNG-u97ELe-1TVDr6RfkaFii7zAGjQZCrHGL_ZWmgFOOYN1kUQVkv_Wl8afM9VHwTn5u1gTMXUS5tiHB48zNdpRc47wwYne8ng" />
               </div>
               <h1 className="text-[19px] font-bold tracking-[0.16em] text-[#0F172A] uppercase text-center leading-tight">
                 GÜVENLİK ADIMI
@@ -208,7 +208,7 @@ const ForceChangePassword = () => {
         <footer className="mt-4 pb-2 flex flex-col items-center text-center gap-1">
           <div className="inline-flex items-center gap-1.5 text-slate-400 text-[12px] font-medium">
             <span className="material-symbols-outlined text-[15px] text-[#C5A059]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-            <span>Ali Dayı Öğrenci Yurdu Bilgi İşlem</span>
+            <span>AD Talebe Platformu</span>
           </div>
         </footer>
       </main>
