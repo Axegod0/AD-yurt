@@ -91,10 +91,10 @@ const InteractiveAppTour = ({ isOpen, onClose }) => {
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-purple-500 text-[22px]">dry_cleaning</span>
+              <span className="material-symbols-outlined text-amber-500 text-[22px]">coffee</span>
               <div>
-                <strong className="block text-slate-900 dark:text-white">{tour.step1.lostLaundry}</strong>
-                <span className="text-[10px] text-slate-400">{tour.step1.lostLaundrySub}</span>
+                <strong className="block text-slate-900 dark:text-white">{tour.step1.coffeeCorner}</strong>
+                <span className="text-[10px] text-slate-400">{tour.step1.coffeeCornerSub}</span>
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center gap-2.5">
@@ -406,17 +406,17 @@ const InteractiveAppTour = ({ isOpen, onClose }) => {
       )
     },
 
-    // ADIM 8: Kayıp Çamaşır İlanları
+    // ADIM 8: Kahve Köşesi
     {
       title: tour.step8.title,
       badge: tour.step8.badge,
       subtitle: tour.step8.subtitle,
-      icon: 'checkroom',
+      icon: 'coffee',
       content: (
         <div className="space-y-3">
           <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-500 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[24px]">dry_cleaning</span>
+            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-[#C5A059] flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[24px]">coffee</span>
             </div>
             <div className="text-xs">
               <h4 className="font-bold text-slate-900 dark:text-white">{tour.step8.photoTitle}</h4>

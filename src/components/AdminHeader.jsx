@@ -11,7 +11,7 @@ const AdminHeader = ({ title = 'YÖNETİCİ PANELİ', subtitle = 'Yurt Yönetim 
     { path: '/admin/laundry', label: 'Çamaşırhane', icon: 'local_laundry_service' },
     { path: '/admin/balance', label: 'Kasa & Finans', icon: 'account_balance_wallet' },
     { path: '/admin/students', label: 'Talebeler', icon: 'group' },
-    { path: '/admin/lost-laundry', label: 'Kayıp Eşya', icon: 'checkroom' },
+    { path: '/admin/coffee', label: 'Kahve Kasası', icon: 'coffee' },
     { path: '/admin/support', label: 'Destek', icon: 'confirmation_number' },
   ];
 

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
 import AdminHeader from '../components/AdminHeader';
 
 const AdminBalanceManagement = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('topup'); // 'topup' | 'expense'
   const [users, setUsers] = useState([]);
   const [transactions, setTransactions] = useState([]);
-  const [claimedLostItems, setClaimedLostItems] = useState([]);
+  const [coffeeNetBalance, setCoffeeNetBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [adminUser, setAdminUser] = useState(null);
 
@@ -25,7 +27,7 @@ const AdminBalanceManagement = () => {
   // Drawer (Çekmece) & Ana Liste Filtre State
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerSearch, setDrawerSearch] = useState('');
-  const [drawerFilter, setDrawerFilter] = useState('all'); // 'all', 'topup', 'expense', 'lost'
+  const [drawerFilter, setDrawerFilter] = useState('all'); // 'all', 'topup', 'expense'
   const [recentFilter, setRecentFilter] = useState('all'); // 'all', 'topup', 'expense'
 
   // Toast
@@ -73,14 +75,25 @@ const AdminBalanceManagement = () => {
         .order('created_at', { ascending: false })
         .range(0, 4999);
 
-      if (txData) setTransactions(txData.filter(t => t.type !== 'password_changed'));
-
-      // Fetch claimed lost items for penalty revenue
-      const { data: lostItemsData } = await supabase
-        .from('lost_laundry_items')
-        .select('penalty_fee, status')
-        .eq('status', 'claimed');
-      if (lostItemsData) setClaimedLostItems(lostItemsData);
+      if (txData) {
+        let kahveGelir = 0;
+        let kahveGider = 0;
+        const mainTx = [];
+        txData.forEach(t => {
+          if (t.type === 'password_changed') return;
+          if (t.type === 'coffee_payment') {
+            kahveGelir += Math.abs(Number(t.amount) || 0);
+            return;
+          }
+          if (t.type === 'coffee_expense') {
+            kahveGider += Math.abs(Number(t.amount) || 0);
+            return;
+          }
+          mainTx.push(t);
+        });
+        setCoffeeNetBalance(kahveGelir - kahveGider);
+        setTransactions(mainTx);
+      }
     } catch (error) {
       console.error("Fetch error:", error);
     } finally {
@@ -206,26 +219,25 @@ const AdminBalanceManagement = () => {
     }
   };
 
-  // İşlem Sınıflandırma Yardımcı Fonksiyonu
+  // İşlem Sınıflandırma Yardımcı Fonksiyonu (Kahve Köşesi ana kasadan ayrıdır)
   const classifyTransaction = (tx) => {
     const descUpper = (tx.description || '').toUpperCase();
     const descLower = (tx.description || '').toLowerCase();
+    const isCoffee = tx.type === 'coffee_payment' || tx.type === 'coffee_expense';
     const isRefund = tx.type === 'refund' || descLower.includes('iade');
     const isExpense =
-      tx.type === 'expense' ||
-      tx.type === 'kasa_gideri' ||
-      descUpper.includes('[GİDER') ||
-      descUpper.includes('[GIDER');
+      !isCoffee &&
+      (tx.type === 'expense' ||
+        tx.type === 'kasa_gideri' ||
+        descUpper.includes('[GİDER') ||
+        descUpper.includes('[GIDER'));
     const isTopup =
+      !isCoffee &&
       (tx.type === 'topup_cash' || tx.type === 'topup_online' || tx.type === 'external_income') &&
       !isRefund &&
       !isExpense;
-    const isLostItem =
-      tx.type === 'lost_item_penalty' ||
-      descLower.includes('kayıp') ||
-      descLower.includes('ceza');
 
-    return { isTopup, isExpense, isRefund, isLostItem, absAmount: Math.abs(Number(tx.amount) || 0) };
+    return { isCoffee, isTopup, isExpense, isRefund, absAmount: Math.abs(Number(tx.amount) || 0) };
   };
 
   // 3. HATALI İŞLEM SİLME (CİRO VE BAKİYE DÜZELTME)
@@ -283,17 +295,17 @@ const AdminBalanceManagement = () => {
     }
   };
 
-  // Finansal Metrikler
+  // Finansal Metrikler (Kahve Köşesi hariç ana kasa)
   let toplamGelir = 0;
   let toplamGider = 0;
   let bugunYuklenen = 0;
-  let kayipEsyaGeliri = 0;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   transactions.forEach(tx => {
-    const { isTopup, isExpense, isLostItem, absAmount } = classifyTransaction(tx);
+    const { isCoffee, isTopup, isExpense, absAmount } = classifyTransaction(tx);
+    if (isCoffee) return;
     const isToday = new Date(tx.created_at) >= today;
 
     if (isTopup) {
@@ -302,17 +314,7 @@ const AdminBalanceManagement = () => {
     } else if (isExpense) {
       toplamGider += absAmount;
     }
-
-    if (isLostItem) {
-      kayipEsyaGeliri += absAmount;
-    }
   });
-
-  // Eğer lost_laundry_items tablosunda tahsil edilmiş ceza toplamı daha yüksekse onu esas al
-  const claimedFromTable = claimedLostItems.reduce((acc, item) => acc + (Number(item.penalty_fee) || 25), 0);
-  if (claimedFromTable > kayipEsyaGeliri) {
-    kayipEsyaGeliri = claimedFromTable;
-  }
 
   // Kasada olan güncel para = (Kasa Girişi / Yüklenenler) - Giderler (Muhasebeye Teslim Dahil)
   const netKasa = toplamGelir - toplamGider;
@@ -328,11 +330,11 @@ const AdminBalanceManagement = () => {
 
   // Çekmece İşlemleri Filtresi
   const filteredDrawerTransactions = transactions.filter(tx => {
-    const { isTopup, isExpense, isLostItem } = classifyTransaction(tx);
+    const { isCoffee, isTopup, isExpense } = classifyTransaction(tx);
+    if (isCoffee) return false;
 
     if (drawerFilter === 'topup' && !isTopup) return false;
     if (drawerFilter === 'expense' && !isExpense) return false;
-    if (drawerFilter === 'lost' && !isLostItem) return false;
 
     if (drawerSearch.trim()) {
       const q = drawerSearch.toLowerCase();
@@ -361,7 +363,7 @@ const AdminBalanceManagement = () => {
       )}
 
       <main className="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6 pb-safe pb-10">
-        {/* Kasa Finansal Özet Kartları: Güncel Kasa, Toplam Gelir, Toplam Gider, Kayıp Eşya */}
+        {/* Kasa Finansal Özet Kartları: Güncel Kasa, Toplam Gelir, Toplam Gider, Kahve Köşesi Kasası */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* 1. GÜNCEL KASA (Net Nakit) */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border-2 border-emerald-500/50 dark:border-emerald-500/30 shadow-sm relative overflow-hidden">
@@ -417,22 +419,22 @@ const AdminBalanceManagement = () => {
             </div>
           </div>
 
-          {/* 4. Kayıp Eşya Gelirleri (YENİ PANEL) */}
+          {/* 4. Kahve Köşesi Kasası (Ana Kasadan Ayrı) */}
           <div
-            onClick={() => { setDrawerFilter('lost'); setIsDrawerOpen(true); }}
-            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-pink-500/50 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+            onClick={() => navigate('/admin/coffee')}
+            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-amber-500/60 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
-                KAYIP EŞYA GELİRİ
+                KAHVE KÖŞESİ KASASI
               </span>
-              <span className="material-symbols-outlined text-pink-500 text-[18px]">checkroom</span>
+              <span className="material-symbols-outlined text-amber-500 text-[18px]">coffee</span>
             </div>
-            <div className="text-xl sm:text-2xl font-black text-pink-500">
-              +{kayipEsyaGeliri.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">Coin</span>
+            <div className="text-xl sm:text-2xl font-black text-amber-500">
+              {coffeeNetBalance.toLocaleString('tr-TR')} <span className="text-xs font-bold text-slate-400">AD Coin</span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
-              Ceza & İade Tahsilatları
+              Ana kasadan ayrı • Yönet →
             </div>
           </div>
         </div>
@@ -921,16 +923,6 @@ const AdminBalanceManagement = () => {
                   }`}
                 >
                   Giderler
-                </button>
-                <button
-                  onClick={() => setDrawerFilter('lost')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    drawerFilter === 'lost'
-                      ? 'bg-pink-600 text-white font-black'
-                      : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5'
-                  }`}
-                >
-                  Kayıp Eşya
                 </button>
               </div>
             </div>

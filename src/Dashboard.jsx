@@ -113,11 +113,11 @@ const Dashboard = () => {
                 <span className="truncate">{t('students')}</span>
               </button>
               <button 
-                onClick={() => navigate('/admin/lost-laundry')} 
+                onClick={() => navigate('/admin/coffee')} 
                 className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white shadow-sm active:scale-95 transition-all text-left"
               >
-                <span className="material-symbols-outlined text-pink-500 text-[18px]">checkroom</span>
-                <span className="truncate">{t('lostItems')}</span>
+                <span className="material-symbols-outlined text-amber-500 text-[18px]">coffee</span>
+                <span className="truncate">{t('coffeeCashbox')}</span>
               </button>
               <button 
                 onClick={() => navigate('/admin/support')} 

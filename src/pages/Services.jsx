@@ -20,14 +20,14 @@ const Services = () => {
       path: '/laundry'
     },
     {
-      id: 'lost-laundry',
-      title: 'Kayıp Çamaşır',
-      description: 'Makinelerde veya sepetlerde unutulan çamaşırları inceleyin, ceza ödeyip geri alın.',
-      icon: 'dry_cleaning',
-      badge: 'İlanlar',
-      badgeColor: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400 border-purple-200 dark:border-purple-500/20',
-      iconBg: 'bg-purple-50 dark:bg-purple-500/10 border-purple-200/60 dark:border-purple-500/20 text-purple-600 dark:text-purple-400',
-      path: '/lost-laundry'
+      id: 'coffee-corner',
+      title: 'Kahve Köşesi',
+      description: 'Kahvenizi alın, tek fiyat 5 AD Coin ile ödemenizi hızlıca tamamlayın.',
+      icon: 'coffee',
+      badge: '5 AD Coin',
+      badgeColor: 'bg-amber-50 text-amber-700 dark:bg-[#C5A059]/10 dark:text-[#C5A059] border-amber-200 dark:border-[#C5A059]/20',
+      iconBg: 'bg-amber-50 dark:bg-[#C5A059]/10 border-amber-200/60 dark:border-[#C5A059]/20 text-[#C5A059]',
+      path: '/coffee'
     },
     {
       id: 'support-ticket',
@@ -77,7 +77,7 @@ const Services = () => {
             <span className="text-[11px] font-semibold text-slate-400">{serviceCards.length} Kart</span>
           </div>
 
-          {/* Cards Grid: 1. Çamaşırhane, 2. Kayıp Çamaşır, 3. Destek Talep, 4. Bakiye İşlemleri, 5. Siparişlerim, 6. Tanıtım */}
+          {/* Cards Grid: 1. Çamaşırhane, 2. Kahve Köşesi, 3. Destek Talep, 4. Bakiye İşlemleri, 5. Siparişlerim */}
           <div className="grid grid-cols-1 gap-3.5">
             {serviceCards.map((card) => (
               <div

@@ -16,7 +16,7 @@ const Contact = () => {
     {
       id: 2,
       name: 'Teknik Hizmetler ve Çamaşırhane Masası',
-      role: 'Arıza, Rezervasyon ve Kayıp Eşya',
+      role: 'Arıza, Rezervasyon ve Kahve Köşesi',
       phone: '905336775003',
       isPrimary: false
     }

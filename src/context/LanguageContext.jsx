@@ -44,7 +44,8 @@ export const translations = {
     topUp: 'Bakiye Yükle',
     quickServices: 'Hızlı Hizmetler',
     laundry: 'Çamaşırhane',
-    lostLaundry: 'Kayıp Çamaşır',
+    coffeeCorner: 'Kahve Köşesi',
+    payCoffee: 'Ödeme Yap',
     takeQueue: 'Sıra Al',
     viewItems: 'İlanları Gör',
     activeOrders: 'Aktif Siparişlerim',
@@ -66,7 +67,7 @@ export const translations = {
     // Dashboard Yönetici Butonları
     finance: 'Kasa & Finans',
     students: 'Talebeler',
-    lostItems: 'Kayıp Eşya',
+    coffeeCashbox: 'Kahve Kasası',
     supportTickets: 'Destek Talepleri',
 
     // Profil & Ayarlar
@@ -98,25 +99,15 @@ export const translations = {
     prevStep: 'Önceki',
     startApp: 'Uygulamayı Başlat',
 
-    // Kayıp Çamaşır Sayfası
-    lostLaundryTitle: 'Kayıp Çamaşır',
-    lostLaundrySub: 'Çamaşırhanede unutulan veya karışan eşyalar burada listelenir. Ceza bedelini ödeyerek eşyanızı idareden teslim alabilirsiniz.',
-    all: 'Tümü',
-    boxer: 'İç Çamaşırı',
-    socks: 'Çorap',
-    tshirt: 'Tişört',
-    shirt: 'Gömlek',
-    pants: 'Pantolon',
-    towel: 'Havlu',
-    other: 'Diğer',
-    penaltyFee: 'Ceza',
-    claimAndPay: 'Teslim Al',
-    alreadyClaimed: 'Teslim Alındı',
-    noItemsFound: 'Kayıp Eşya Bulunamadı',
-    lostLaundryEmptyHint: 'Diğer kategorileri kontrol edebilir veya idareye danışabilirsiniz.',
+    // Kahve Köşesi Sayfası
+    coffeeCornerSub: 'Kahvenizi aldıktan sonra tek fiyat 5 AD Coin ile ödemenizi hızlıca tamamlayabilirsiniz.',
+    coffeeUnitPrice: 'Tek Fiyat: 5 AD Coin',
+    coffeeQuantity: 'Kahve Adedi',
+    coffeePayBtn: 'Ödenecek Tutar',
+    coffeePaySuccess: 'Afiyet olsun! Kahve ödemeniz alındı.',
+    coffeeRecentPayments: 'Son Kahve Ödemelerim',
+    coffeeNoPayments: 'Henüz kahve ödemeniz bulunmuyor.',
     insufficientBalance: 'Yetersiz bakiye. Lütfen önce AD Coin yükleyiniz.',
-    claimSuccess: 'Ceza bedeli ödendi! Eşyanızı idareden teslim alabilirsiniz.',
-    deliveredShort: 'Teslim'
   },
 
   en: {
@@ -150,7 +141,8 @@ export const translations = {
     topUp: 'Top Up Balance',
     quickServices: 'Quick Services',
     laundry: 'Laundry',
-    lostLaundry: 'Lost Items',
+    coffeeCorner: 'Coffee Corner',
+    payCoffee: 'Pay Now',
     takeQueue: 'Book Slot',
     viewItems: 'View Items',
     activeOrders: 'Active Orders',
@@ -170,7 +162,7 @@ export const translations = {
 
     finance: 'Finance & Cash',
     students: 'Students',
-    lostItems: 'Lost Laundry',
+    coffeeCashbox: 'Coffee Box',
     supportTickets: 'Support Tickets',
 
     accountAndSettings: 'Account & Settings',
@@ -200,25 +192,15 @@ export const translations = {
     prevStep: 'Previous',
     startApp: 'Get Started',
 
-    // Lost Laundry Page
-    lostLaundryTitle: 'Lost Laundry',
-    lostLaundrySub: 'Forgotten or mixed laundry items are listed here. Pay the penalty fee to claim your item from the administration.',
-    all: 'All',
-    boxer: 'Underwear',
-    socks: 'Socks',
-    tshirt: 'T-Shirt',
-    shirt: 'Shirt',
-    pants: 'Pants',
-    towel: 'Towel',
-    other: 'Other',
-    penaltyFee: 'Fee',
-    claimAndPay: 'Claim',
-    alreadyClaimed: 'Claimed',
-    noItemsFound: 'No Items Found',
-    lostLaundryEmptyHint: 'Check other categories or contact the dorm administration.',
+    // Coffee Corner Page
+    coffeeCornerSub: 'After taking your coffee, quickly complete your payment for a flat price of 5 AD Coin.',
+    coffeeUnitPrice: 'Flat Price: 5 AD Coin',
+    coffeeQuantity: 'Coffee Quantity',
+    coffeePayBtn: 'Total to Pay',
+    coffeePaySuccess: 'Enjoy! Your coffee payment is complete.',
+    coffeeRecentPayments: 'My Recent Coffee Payments',
+    coffeeNoPayments: 'No coffee payments yet.',
     insufficientBalance: 'Insufficient balance. Please top up AD Coin first.',
-    claimSuccess: 'Penalty paid! You can collect your item from the administration.',
-    deliveredShort: 'Claimed'
   },
 
   ar: {
@@ -252,7 +234,8 @@ export const translations = {
     topUp: 'شحن رصيد',
     quickServices: 'الخدمات السريعة',
     laundry: 'المغسلة',
-    lostLaundry: 'الملابس المفقودة',
+    coffeeCorner: 'ركن القهوة',
+    payCoffee: 'ادفع الآن',
     takeQueue: 'حجز دور',
     viewItems: 'عرض القائمة',
     activeOrders: 'طلباتي النشطة',
@@ -272,7 +255,7 @@ export const translations = {
 
     finance: 'المالية والصندوق',
     students: 'الطلاب',
-    lostItems: 'المفقودات',
+    coffeeCashbox: 'صندوق القهوة',
     supportTickets: 'طلبات الدعم',
 
     accountAndSettings: 'الحساب والإعدادات',
@@ -302,25 +285,15 @@ export const translations = {
     prevStep: 'السابق',
     startApp: 'بدء الاستخدام',
 
-    // صفحة الغسيل المفقود
-    lostLaundryTitle: 'الغسيل المفقود',
-    lostLaundrySub: 'تُعرض هنا الملابس المنسية أو المختلطة في المغسلة. يمكنك دفع الغرامة واستلام أغراضك من الإدارة.',
-    all: 'الكل',
-    boxer: 'ملابس داخلية',
-    socks: 'جوارب',
-    tshirt: 'تيشيرت',
-    shirt: 'قميص',
-    pants: 'بنطال',
-    towel: 'منشفة',
-    other: 'أخرى',
-    penaltyFee: 'الغرامة',
-    claimAndPay: 'استلام',
-    alreadyClaimed: 'تم الاستلام',
-    noItemsFound: 'لم يتم العثور على أغراض',
-    lostLaundryEmptyHint: 'تحقق من الفئات الأخرى أو تواصل مع الإدارة.',
+    // صفحة ركن القهوة
+    coffeeCornerSub: 'بعد أخذ قهوتك، أتمم الدفع بسرعة بسعر موحد 5 عملات AD.',
+    coffeeUnitPrice: 'السعر الموحد: 5 AD Coin',
+    coffeeQuantity: 'عدد الأكواب',
+    coffeePayBtn: 'المبلغ المستحق',
+    coffeePaySuccess: 'بالعافية! تم استلام دفعة القهوة.',
+    coffeeRecentPayments: 'آخر مدفوعات القهوة',
+    coffeeNoPayments: 'لا توجد مدفوعات قهوة بعد.',
     insufficientBalance: 'الرصيد غير كافٍ. يرجى شحن عملات AD أولاً.',
-    claimSuccess: 'تم دفع الغرامة! يمكنك استلام أغراضك من الإدارة.',
-    deliveredShort: 'مُسلّم'
   },
 
   hi: {
@@ -354,7 +327,8 @@ export const translations = {
     topUp: 'बैलेंस लोड करें',
     quickServices: 'त्वरित सेवाएं',
     laundry: 'लॉन्ड्री',
-    lostLaundry: 'खोया कपड़ा',
+    coffeeCorner: 'कॉफ़ी कॉर्नर',
+    payCoffee: 'भुगतान करें',
     takeQueue: 'कतार लें',
     viewItems: 'आइटम देखें',
     activeOrders: 'सक्रिय ऑर्डर',
@@ -374,7 +348,7 @@ export const translations = {
 
     finance: 'वित्त एवं कोष',
     students: 'छात्र',
-    lostItems: 'खोया सामान',
+    coffeeCashbox: 'कॉफ़ी बॉक्स',
     supportTickets: 'सहायता टिकट',
 
     accountAndSettings: 'खाता और सेटिंग्स',
@@ -404,25 +378,15 @@ export const translations = {
     prevStep: 'पिछला',
     startApp: 'आरंभ करें',
 
-    // खोए हुए कपड़े
-    lostLaundryTitle: 'खोए हुए कपड़े',
-    lostLaundrySub: 'लॉन्ड्री में छूटे या मिले कपड़े यहाँ सूचीबद्ध हैं। जुर्माना भरकर आप प्रशासन से अपना सामान ले सकते हैं।',
-    all: 'सभी',
-    boxer: 'अंडरवियर',
-    socks: 'मोज़े',
-    tshirt: 'टी-शर्ट',
-    shirt: 'शर्ट',
-    pants: 'पैंट',
-    towel: 'तौलिया',
-    other: 'अन्य',
-    penaltyFee: 'जुर्माना',
-    claimAndPay: 'लें',
-    alreadyClaimed: 'प्राप्त',
-    noItemsFound: 'कोई सामान नहीं मिला',
-    lostLaundryEmptyHint: 'अन्य श्रेणियाँ देखें या छात्रावास प्रशासन से संपर्क करें।',
+    // कॉफ़ी कॉर्नर
+    coffeeCornerSub: 'कॉफ़ी लेने के बाद 5 AD Coin के एक निश्चित शुल्क पर तुरंत भुगतान करें।',
+    coffeeUnitPrice: 'निश्चित मूल्य: 5 AD Coin',
+    coffeeQuantity: 'कॉफ़ी की संख्या',
+    coffeePayBtn: 'देय राशि',
+    coffeePaySuccess: 'धन्यवाद! आपका कॉफ़ी भुगतान पूरा हुआ।',
+    coffeeRecentPayments: 'मेरे हाल के कॉफ़ी भुगतान',
+    coffeeNoPayments: 'अभी कोई कॉफ़ी भुगतान नहीं है।',
     insufficientBalance: 'अपर्याप्त शेष। कृपया पहले AD कॉइन लोड करें।',
-    claimSuccess: 'जुर्माना भरा गया! आप प्रशासन से अपना सामान ले सकते हैं।',
-    deliveredShort: 'प्राप्त'
   },
 
   ru: {
@@ -456,7 +420,8 @@ export const translations = {
     topUp: 'Пополнить баланс',
     quickServices: 'Быстрые услуги',
     laundry: 'Прачечная',
-    lostLaundry: 'Потерянные вещи',
+    coffeeCorner: 'Кофе-уголок',
+    payCoffee: 'Оплатить',
     takeQueue: 'Занять очередь',
     viewItems: 'Смотреть вещи',
     activeOrders: 'Активные заказы',
@@ -476,7 +441,7 @@ export const translations = {
 
     finance: 'Касса и финансы',
     students: 'Студенты',
-    lostItems: 'Потерянные вещи',
+    coffeeCashbox: 'Касса кофе',
     supportTickets: 'Заявки в поддержку',
 
     accountAndSettings: 'Аккаунт и настройки',
@@ -506,25 +471,15 @@ export const translations = {
     prevStep: 'Назад',
     startApp: 'Начать',
 
-    // Потерянные вещи
-    lostLaundryTitle: 'Потерянные вещи',
-    lostLaundrySub: 'Здесь отображаются забытые вещи из прачечной. Оплатите штраф и заберите вещь у администрации.',
-    all: 'Все',
-    boxer: 'Бельё',
-    socks: 'Носки',
-    tshirt: 'Футболка',
-    shirt: 'Рубашка',
-    pants: 'Брюки',
-    towel: 'Полотенце',
-    other: 'Другое',
-    penaltyFee: 'Штраф',
-    claimAndPay: 'Забрать',
-    alreadyClaimed: 'Забрано',
-    noItemsFound: 'Вещи не найдены',
-    lostLaundryEmptyHint: 'Проверьте другие категории или обратитесь к администрации.',
+    // Кофе-уголок
+    coffeeCornerSub: 'После получения кофе быстро оплатите его по единой цене 5 AD Coin.',
+    coffeeUnitPrice: 'Единая цена: 5 AD Coin',
+    coffeeQuantity: 'Количество',
+    coffeePayBtn: 'К оплате',
+    coffeePaySuccess: 'Приятного аппетита! Оплата кофе прошла успешно.',
+    coffeeRecentPayments: 'Мои последние оплаты кофе',
+    coffeeNoPayments: 'Оплат кофе пока нет.',
     insufficientBalance: 'Недостаточно средств. Пожалуйста, пополните AD Coin.',
-    claimSuccess: 'Штраф оплачен! Вы можете забрать вещь у администрации.',
-    deliveredShort: 'Выдано'
   }
 };
 

@@ -59,21 +59,31 @@ const Transactions = () => {
             </div>
           ) : transactions.length > 0 ? (
             transactions.map(tx => {
-              const isExpense = tx.type === 'wash_payment';
+              const isCoffee = tx.type === 'coffee_payment';
+              const isExpense = tx.type === 'wash_payment' || isCoffee || Number(tx.amount) < 0;
+              const absAmount = Math.abs(Number(tx.amount) || 0);
               const date = new Date(tx.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
               return (
                 <div key={tx.id} className="bg-white dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/5 rounded-2xl p-4 shadow-sm flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isExpense ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400' : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'}`}>
-                      <span className="material-symbols-outlined text-[20px]">{isExpense ? 'shopping_cart' : 'add_card'}</span>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      isCoffee
+                        ? 'bg-amber-50 text-amber-700 dark:bg-[#C5A059]/15 dark:text-[#C5A059]'
+                        : isExpense
+                        ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+                        : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
+                    }`}>
+                      <span className="material-symbols-outlined text-[20px]">
+                        {isCoffee ? 'coffee' : isExpense ? 'shopping_cart' : 'add_card'}
+                      </span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="font-headline-sm text-[14px] font-bold">{tx.description || (isExpense ? 'Harcama' : 'Yükleme')}</span>
+                      <span className="font-headline-sm text-[14px] font-bold">{tx.description || (isCoffee ? 'Kahve Köşesi' : isExpense ? 'Harcama' : 'Yükleme')}</span>
                       <span className="font-label-sm text-[11px] text-slate-500">{date}</span>
                     </div>
                   </div>
                   <span className={`font-bold ${isExpense ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                    {isExpense ? '-' : '+'}{tx.amount} AD
+                    {isExpense ? '-' : '+'}{absAmount} AD Coin
                   </span>
                 </div>
               );

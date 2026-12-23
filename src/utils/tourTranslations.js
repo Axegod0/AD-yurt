@@ -20,8 +20,8 @@ export const TOUR_TRANSLATIONS = {
       subtitle: 'En sık kullanılan işlemlere ana sayfadaki kartlardan tek tıkla ulaşabilirsiniz.',
       laundry: 'Çamaşırhane',
       laundrySub: 'Sıra & Sepet Al',
-      lostLaundry: 'Kayıp Çamaşır',
-      lostLaundrySub: 'Unutulan Eşyalar',
+      coffeeCorner: 'Kahve Köşesi',
+      coffeeCornerSub: 'Tek Fiyat 5 AD Coin',
       balance: 'Bakiye',
       balanceSub: 'AD Coin İşlemleri',
       support: 'Destek Talep',
@@ -102,12 +102,12 @@ export const TOUR_TRANSLATIONS = {
       multiTip: '"Yeni Sepet Ekle" butonuna basarak 2. veya 3. sepetinizi de aynı anda sıraya alabilirsiniz. İstemiyorsanız "Ödemeyi Yap ve Bitir" diyerek tek tıkla siparişi tamamlarsınız.'
     },
     step8: {
-      title: 'Kayıp Çamaşır & Ceza Sistemi',
-      badge: 'KAYIP EŞYA',
-      subtitle: 'Çamaşırhanede veya makinelerde unutulan eşyalar sahipsiz kalmaz.',
-      photoTitle: 'Fotoğraflı İlanlar',
-      photoSub: 'Adminler unutulan boxer, çorap, t-shirt veya pantolonları fotoğraflayıp sisteme yükler.',
-      tip: 'Sahibi çıkan öğrenci, belirlenen ufak ceza bedelini AD Coin ile ödeyerek çamaşırını görevliden teslim alabilir.'
+      title: 'Kahve Köşesi',
+      badge: 'KAHVE',
+      subtitle: 'Kahvenizi aldıktan sonra ödemenizi tek tıkla AD Coin ile yapabilirsiniz.',
+      photoTitle: 'Tek Fiyat: 5 AD Coin',
+      photoSub: 'Adet seçerek kahve ödemenizi saniyeler içinde tamamlayın.',
+      tip: 'Kahve köşesi ödemeleri ana çamaşırhane kasasından ayrı bir kasada takip edilir.'
     },
     step9: {
       title: 'Bakiye Yükleme (WhatsApp)',
@@ -150,8 +150,8 @@ export const TOUR_TRANSLATIONS = {
       subtitle: 'Access the most frequent operations directly from the home screen with one tap.',
       laundry: 'Laundry',
       laundrySub: 'Queue & Basket',
-      lostLaundry: 'Lost Items',
-      lostLaundrySub: 'Forgotten Items',
+      coffeeCorner: 'Coffee Corner',
+      coffeeCornerSub: 'Flat 5 AD Coin',
       balance: 'Balance',
       balanceSub: 'AD Coin Actions',
       support: 'Support Ticket',
@@ -232,12 +232,12 @@ export const TOUR_TRANSLATIONS = {
       multiTip: 'Click "Add New Basket" to queue a 2nd or 3rd basket. If not, tap "Pay and Finish" to finalize in one click.'
     },
     step8: {
-      title: 'Lost Laundry & Penalty System',
-      badge: 'LOST & FOUND',
-      subtitle: 'Items forgotten in washers or in the laundry room are never left unreturned.',
-      photoTitle: 'Photo Listings',
-      photoSub: 'Admins photograph forgotten shirts, pants, towels, and socks, and post them here.',
-      tip: 'The owner can claim forgotten items by paying a small penalty via AD Coin.'
+      title: 'Coffee Corner',
+      badge: 'COFFEE',
+      subtitle: 'After taking your coffee, pay easily with AD Coin in one tap.',
+      photoTitle: 'Flat Price: 5 AD Coin',
+      photoSub: 'Choose quantity and complete your coffee payment in seconds.',
+      tip: 'Coffee corner payments are tracked in a separate cashbox from the main laundry balance.'
     },
     step9: {
       title: 'Top Up Balance (WhatsApp)',
@@ -280,8 +280,8 @@ export const TOUR_TRANSLATIONS = {
       subtitle: 'يمكنك الوصول إلى العمليات الأكثر استخداماً بنقرة واحدة من بطاقات الصفحة الرئيسية.',
       laundry: 'المغسلة',
       laundrySub: 'حجز دور وسلة',
-      lostLaundry: 'الملابس المفقودة',
-      lostLaundrySub: 'الأشياء المنسية',
+      coffeeCorner: 'ركن القهوة',
+      coffeeCornerSub: '5 AD Coin',
       balance: 'الرصيد',
       balanceSub: 'عمليات AD Coin',
       support: 'طلب دعم',
@@ -362,12 +362,12 @@ export const TOUR_TRANSLATIONS = {
       multiTip: 'اضغط "إضافة سلة جديدة" لحجز دور لسلة ثانية أو ثالثة، أو اضغط "الدفع والإنهاء" لإتمام الطلب بنقرة واحدة.'
     },
     step8: {
-      title: 'الملابس المفقودة ونظام الغرامات',
-      badge: 'المفقودات',
-      subtitle: 'الملابس المتروكة في الغسالات أو المغسلة لا تضيع أبداً.',
-      photoTitle: 'إعلانات بالصور',
-      photoSub: 'يقوم المشرفون بتصوير الملابس المنسية ورفعها إلى النظام.',
-      tip: 'يمكن لصاحب الملابس استلامها من المشرف بعد دفع غرامة رمزية بسيطة بعملة AD.'
+      title: 'ركن القهوة',
+      badge: 'قهوة',
+      subtitle: 'بعد أخذ قهوتك، ادفع بسهولة بعملة AD بنقرة واحدة.',
+      photoTitle: 'السعر الموحد: 5 AD Coin',
+      photoSub: 'اختر العدد وأتمم الدفع خلال ثوانٍ.',
+      tip: 'تُتابع مدفوعات القهوة في صندوق مستقل عن الصندوق الرئيسي.'
     },
     step9: {
       title: 'شحن الرصيد (واتساب)',
@@ -410,8 +410,8 @@ export const TOUR_TRANSLATIONS = {
       subtitle: 'होम पेज कार्ड से एक क्लिक में सबसे अधिक उपयोग की जाने वाली सेवाओं तक पहुंचें।',
       laundry: 'लॉन्ड्री',
       laundrySub: 'कतार और टोकरी',
-      lostLaundry: 'खोया कपड़ा',
-      lostLaundrySub: 'भूली हुई वस्तुएं',
+      coffeeCorner: 'कॉफ़ी कॉर्नर',
+      coffeeCornerSub: '5 AD Coin',
       balance: 'बैलेंस',
       balanceSub: 'AD सिक्का संचालन',
       support: 'सहायता टिकट',
@@ -492,12 +492,12 @@ export const TOUR_TRANSLATIONS = {
       multiTip: 'दूसरी टोकरी जोड़ने के लिए "नई टोकरी जोड़ें" दबाएं, अन्यथा "भुगतान करें और समाप्त करें" पर क्लिक करें।'
     },
     step8: {
-      title: 'खोए कपड़े और जुर्माना प्रणाली',
-      badge: 'खोया-पाया',
-      subtitle: 'मशीनों में या लॉन्ड्री रूम में भूले कपड़े कभी लावारिस नहीं रहते।',
-      photoTitle: 'फोटो सूची',
-      photoSub: 'व्यवस्थापक भूली हुई वस्तुओं की तस्वीर लेकर सिस्टम पर अपलोड करते हैं।',
-      tip: 'मालिक मामूली AD Coin जुर्माना देकर अपने कपड़े वापस ले सकते हैं।'
+      title: 'कॉफ़ी कॉर्नर',
+      badge: 'कॉफ़ी',
+      subtitle: 'कॉफ़ी लेने के बाद एक टैप में AD Coin से भुगतान करें।',
+      photoTitle: 'निश्चित मूल्य: 5 AD Coin',
+      photoSub: 'संख्या चुनें और सेकंडों में भुगतान पूरा करें।',
+      tip: 'कॉफ़ी कॉर्नर के भुगतान मुख्य कैशबॉक्स से अलग रखे जाते हैं।'
     },
     step9: {
       title: 'बैलेंस लोड करें (WhatsApp)',
@@ -540,8 +540,8 @@ export const TOUR_TRANSLATIONS = {
       subtitle: 'Доступ к основным функциям в один клик с карточек главного экрана.',
       laundry: 'Прачечная',
       laundrySub: 'Очередь и корзины',
-      lostLaundry: 'Потерянные вещи',
-      lostLaundrySub: 'Забытая одежда',
+      coffeeCorner: 'Кофе-уголок',
+      coffeeCornerSub: '5 AD Coin',
       balance: 'Баланс',
       balanceSub: 'Операции с монетами',
       support: 'Поддержка',
@@ -622,12 +622,12 @@ export const TOUR_TRANSLATIONS = {
       multiTip: 'Нажмите "Добавить корзину", чтобы занять очередь для 2-й корзины. Или нажмите "Оплатить и завершить".'
     },
     step8: {
-      title: 'Потерянные вещи и штрафы',
-      badge: 'БЮРО НАХОДОК',
-      subtitle: 'Забытые вещи в прачечной никогда не теряются.',
-      photoTitle: 'Объявления с фото',
-      photoSub: 'Администраторы фотографируют забытые вещи и публикуют их в системе.',
-      tip: 'Владелец может вернуть вещь у дежурного, оплатив небольшой штраф в AD Coin.'
+      title: 'Кофе-уголок',
+      badge: 'КОФЕ',
+      subtitle: 'После получения кофе оплатите его в одно касание через AD Coin.',
+      photoTitle: 'Единая цена: 5 AD Coin',
+      photoSub: 'Выберите количество и завершите оплату за секунды.',
+      tip: 'Платежи кофе-уголка учитываются в отдельной кассе.'
     },
     step9: {
       title: 'Пополнение баланса (WhatsApp)',

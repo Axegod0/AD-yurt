@@ -16,9 +16,9 @@ import AdminLaundryOrders from './pages/AdminLaundryOrders'
 import AdminBalanceManagement from './pages/AdminBalanceManagement'
 import AdminSupportTickets from './pages/AdminSupportTickets'
 import AdminStudents from './pages/AdminStudents'
-import AdminLostLaundry from './pages/AdminLostLaundry'
+import AdminCoffee from './pages/AdminCoffee'
 import AdminAnnouncements from './pages/AdminAnnouncements'
-import LostLaundry from './pages/LostLaundry'
+import CoffeeCorner from './pages/CoffeeCorner'
 import UserGuide from './pages/UserGuide'
 import Login from './pages/Login'
 import ComingSoon from './pages/ComingSoon'
@@ -45,7 +45,7 @@ function AnimatedRoutes() {
         <Route path="/laundry/step4" element={<LaundryStep4 />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/services" element={<Services />} />
-        <Route path="/lost-laundry" element={<LostLaundry />} />
+        <Route path="/coffee" element={<CoffeeCorner />} />
         <Route path="/user-guide" element={<UserGuide />} />
         <Route path="/duyurular" element={<AnnouncementsPage />} />
         <Route path="/profil" element={<Profile />} />
@@ -54,7 +54,7 @@ function AnimatedRoutes() {
         <Route path="/admin/balance" element={<AdminBalanceManagement />} />
         <Route path="/admin/support" element={<AdminSupportTickets />} />
         <Route path="/admin/students" element={<AdminStudents />} />
-        <Route path="/admin/lost-laundry" element={<AdminLostLaundry />} />
+        <Route path="/admin/coffee" element={<AdminCoffee />} />
         <Route path="/admin/announcements" element={<AdminAnnouncements />} />
         <Route path="/coming-soon" element={<ComingSoon />} />
         <Route path="/transactions" element={<Transactions />} />

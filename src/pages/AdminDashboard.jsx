@@ -11,7 +11,7 @@ const AdminDashboard = () => {
     activeLaundry: 0,
     totalStudents: 0,
     openTickets: 0,
-    lostItems: 0,
+    coffeeBalance: 0,
     totalCirculatingBalance: 0
   });
   const [recentOrders, setRecentOrders] = useState([]);
@@ -45,12 +45,12 @@ const AdminDashboard = () => {
         laundryRes,
         usersRes,
         ticketsRes,
-        lostRes
+        coffeeRes
       ] = await Promise.all([
         supabase.from('laundry_orders').select('id, status, basket_type, detergent_type, station, created_at, users:user_id(full_name, room_number)').in('status', ['pending', 'active', 'washing']).order('created_at', { ascending: true }),
         supabase.from('users').select('id, balance'),
         supabase.from('support_tickets').select('id, status').eq('status', 'open'),
-        supabase.from('lost_laundry_items').select('id, status').eq('status', 'available')
+        supabase.from('transactions').select('type, amount').in('type', ['coffee_payment', 'coffee_expense'])
       ]);
 
       const laundryOrders = laundryRes.data || [];
@@ -60,12 +60,18 @@ const AdminDashboard = () => {
       const usersData = usersRes.data || [];
       const totalBalance = usersData.reduce((acc, u) => acc + (Number(u.balance) || 0), 0);
 
+      const coffeeTx = coffeeRes.data || [];
+      const coffeeBalance = coffeeTx.reduce((acc, t) => {
+        const amt = Math.abs(Number(t.amount) || 0);
+        return t.type === 'coffee_payment' ? acc + amt : acc - amt;
+      }, 0);
+
       setStats({
         pendingLaundry: pendingCount,
         activeLaundry: activeCount,
         totalStudents: usersData.length,
         openTickets: (ticketsRes.data || []).length,
-        lostItems: (lostRes.data || []).length,
+        coffeeBalance,
         totalCirculatingBalance: totalBalance
       });
 
@@ -176,24 +182,24 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Kayıp Çamaşır */}
+          {/* Kahve Köşesi Kasası */}
           <div
-            onClick={() => navigate('/admin/lost-laundry')}
-            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-pink-500/50 shadow-sm transition-all duration-200 cursor-pointer active:scale-95 group"
+            onClick={() => navigate('/admin/coffee')}
+            className="p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-amber-500/50 shadow-sm transition-all duration-200 cursor-pointer active:scale-95 group"
           >
             <div className="flex items-center justify-between mb-2">
-              <div className="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-500 flex items-center justify-center">
-                <span className="material-symbols-outlined text-[22px]">checkroom</span>
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <span className="material-symbols-outlined text-[22px]">coffee</span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-500">
-                Yayında
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">
+                Ayrı Kasa
               </span>
             </div>
             <div className="text-2xl font-black text-slate-900 dark:text-white">
-              {stats.lostItems}
+              {stats.coffeeBalance.toLocaleString('tr-TR')}
             </div>
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between mt-1">
-              <span>Kayıp Çamaşır İlanları</span>
+              <span>Kahve Köşesi Kasası</span>
               <span className="material-symbols-outlined text-[16px] text-slate-400 group-hover:translate-x-1 transition-transform">chevron_right</span>
             </div>
           </div>
@@ -256,15 +262,15 @@ const AdminDashboard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/admin/lost-laundry')}
+              onClick={() => navigate('/admin/coffee')}
               className="flex items-center gap-3.5 p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200/80 dark:border-white/10 hover:border-[#C5A059]/50 shadow-sm text-left transition-all active:scale-[0.98]"
             >
-              <div className="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-500 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[24px]">add_photo_alternate</span>
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[24px]">coffee</span>
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Kayıp Çamaşır İlanı Paylaş</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Fotoğraf yükle, kategori ve ceza belirle</p>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Kahve Köşesi Kasası</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Ana kasadan ayrı kahve gelir ve giderlerini yönet</p>
               </div>
               <span className="material-symbols-outlined text-slate-400">arrow_forward</span>
             </button>
